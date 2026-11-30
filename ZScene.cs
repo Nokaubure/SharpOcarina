@@ -2267,7 +2267,7 @@ namespace SharpOcarina
 
                                         if (col.Substring2(0, 2) == "0x")
                                         {
-                                            collision = Convert.ToUInt32(col.ToString(), 16);
+                                            collision = Convert.ToUInt32(col.ToString(), 16) & 0x00FFFFFF; // for now we remove the segment
                                         }
                                         else
                                         {
@@ -2275,7 +2275,7 @@ namespace SharpOcarina
 
                                             Match match = Regex.Match(object_ld, col + "[^=]*=[^0]*(0x[0-9a-fA-F]*)");
                                             if (match.Value != "")
-                                                collision = Convert.ToUInt32(match.Groups[1].Value.ToString(), 16);
+                                                collision = Convert.ToUInt32(match.Groups[1].Value.ToString(), 16) & 0x00FFFFFF; 
                                         }
                                     }
 

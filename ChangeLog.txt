@@ -19,9 +19,13 @@
 
 - Added "RotX" and "RotZ" properties on actor rendering, which do the same as RotY but for X and Z axis
 
-
+- Added "Stick XYZ to collision forwards (yellow axis)", "Stick XYZ to collision backwards (green axis)" and "Stick XYZ to collision (viewport direction)" in the cogwheel icons of actor positions and pathway points
 
 - Fixed an issue where files would fail to be located when loading xmls. The fix ensures retrocompatibility with old scenes too
+
+- Fixed an issue where segmented offsets in the collision of actor.toml files would display an error message and kill the rendering
+
+- Fixed an issue where stick to collision functions (such as holding Z) would not care about the scale and rotation of dynapoly actors
 
 --------------
 ---1.68

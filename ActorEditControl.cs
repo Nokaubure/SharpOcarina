@@ -783,13 +783,37 @@ namespace SharpOcarina
             String operation = obj.Name.Replace("StickTo","");
             float Xdif = 0, Ydif = 0, Zdif = 0;
             if (operation.Contains("X") && operation.Contains("plus")) Xdif = 30000;
-            if (operation.Contains("X") && operation.Contains("minus")) Xdif = -30000;
-            if (operation.Contains("Y") && operation.Contains("plus")) Ydif = 30000;
-            if (operation.Contains("Y") && operation.Contains("minus")) Ydif = -30000;
-            if (operation.Contains("Z") && operation.Contains("plus")) Zdif = 30000;
-            if (operation.Contains("Z") && operation.Contains("minus")) Zdif = -30000;
+            else if (operation.Contains("X") && operation.Contains("minus")) Xdif = -30000;
+            else if (operation.Contains("Y") && operation.Contains("plus")) Ydif = 30000;
+            else if (operation.Contains("Y") && operation.Contains("minus")) Ydif = -30000;
+            else if (operation.Contains("Z") && operation.Contains("plus")) Zdif = 30000;
+            else if (operation.Contains("Z") && operation.Contains("minus")) Zdif = -30000;
+            else if (operation.Contains("XYZ") && operation.Contains("Forwards"))
+            {
+                double xrot = from.XRot * Math.PI / 32768.0;
+                double yrot = from.YRot * Math.PI / 32768.0;
+                Xdif = (float)(Math.Sin(yrot) * Math.Cos(xrot) * 30000);
+                Ydif = (float)(-Math.Sin(xrot) * 30000);
+                Zdif = (float)(Math.Cos(yrot) * Math.Cos(xrot) * 30000);
+            }
+            else if (operation.Contains("XYZ") && operation.Contains("Backwards"))
+            {
+                double xrot = from.XRot * Math.PI / 32768.0;
+                double yrot = from.YRot * Math.PI / 32768.0;
+                Xdif = (float)(-Math.Sin(yrot) * Math.Cos(xrot) * 30000);
+                Ydif = (float)(Math.Sin(xrot) * 30000);
+                Zdif = (float)(-Math.Cos(yrot) * Math.Cos(xrot) * 30000);
+            }
 
-            Vector3 newpos = MoveToCollision(new Vector3(from.XPos, from.YPos, from.ZPos), new Vector3(from.XPos + Xdif, from.YPos + Ydif, from.ZPos + Zdif));
+            else if (operation.Contains("XYZ") && operation.Contains("Viewport"))
+            {
+                Vector3 direction = mainform.GetViewportForwardDirection() * 30000;
+                Xdif = direction.X;
+                Ydif = direction.Y;
+                Zdif = direction.Z;
+            }
+
+            Vector3 newpos = mainform.MoveToCollision(new Vector3(from.XPos, from.YPos, from.ZPos), new Vector3(from.XPos + Xdif, from.YPos + Ydif, from.ZPos + Zdif));
 
             if (newpos != new Vector3(-1, -1, -1))
             {
@@ -802,31 +826,6 @@ namespace SharpOcarina
 
         }
 
-        private Vector3 MoveToCollision(Vector3 pos, Vector3 dir)
-        {
-            Vector3 output = new Vector3(-1, -1, -1);
-            float dist = 999999;
-            foreach (ObjFile.Group Group in MainForm.CurrentScene.ColModel.Groups)
-            {
-                foreach (ObjFile.Triangle Tri in Group.Triangles)
-                {
-                    Vector3 collision = ObjFile.RayCollision(
-                        MainForm.CurrentScene.ColModel.Vertices[Tri.VertIndex[0]],
-                        MainForm.CurrentScene.ColModel.Vertices[Tri.VertIndex[1]],
-                        MainForm.CurrentScene.ColModel.Vertices[Tri.VertIndex[2]],
-                        pos,
-                        dir,
-                        MainForm.CurrentScene.Scale);
-                    if (collision != new Vector3(-1, -1, -1) && dist > Distance3D(pos,collision))
-                    {
-                        dist = Distance3D(pos, collision);
-                        output = collision;
-                    }
-                }
-
-            }
-            return output;
-        }
         public float Distance3D(Vector3 v1, Vector3 v2)
         {
             
@@ -1066,6 +1065,7 @@ namespace SharpOcarina
             }
 
         }
+
     }
 
     public class ActorItem

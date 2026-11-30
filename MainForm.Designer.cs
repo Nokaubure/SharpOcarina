@@ -608,14 +608,17 @@ namespace SharpOcarina
             this.toolStripDropDownButton3 = new System.Windows.Forms.ToolStripDropDownButton();
             this.StickToZplus = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToZminus = new System.Windows.Forms.ToolStripMenuItem();
+            this.StickToXYZViewportZ = new System.Windows.Forms.ToolStripMenuItem();
             this.PathwayYPosStrip = new System.Windows.Forms.ToolStrip();
             this.toolStripDropDownButton2 = new System.Windows.Forms.ToolStripDropDownButton();
             this.StickToYplus = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToYminus = new System.Windows.Forms.ToolStripMenuItem();
+            this.StickToXYZViewportY = new System.Windows.Forms.ToolStripMenuItem();
             this.PathwayXPosStrip = new System.Windows.Forms.ToolStrip();
             this.toolStripDropDownButton1 = new System.Windows.Forms.ToolStripDropDownButton();
             this.StickToXplus = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToXminus = new System.Windows.Forms.ToolStripMenuItem();
+            this.StickToXYZViewportX = new System.Windows.Forms.ToolStripMenuItem();
             this.DeletePointButton = new System.Windows.Forms.Button();
             this.AddPointButton = new System.Windows.Forms.Button();
             this.PathwayListBox = new System.Windows.Forms.ListBox();
@@ -9247,7 +9250,8 @@ namespace SharpOcarina
             this.toolStripDropDownButton3.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.toolStripDropDownButton3.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.StickToZplus,
-            this.StickToZminus});
+            this.StickToZminus,
+            this.StickToXYZViewportZ});
             this.toolStripDropDownButton3.Image = global::SharpOcarina.Properties.Resources.options;
             this.toolStripDropDownButton3.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripDropDownButton3.Name = "toolStripDropDownButton3";
@@ -9260,15 +9264,19 @@ namespace SharpOcarina
             // 
             this.StickToZplus.Name = "StickToZplus";
             this.StickToZplus.Size = new System.Drawing.Size(185, 22);
-            this.StickToZplus.Text = "Stick to positive wall";
+            this.StickToZplus.Text = "Stick Z to positive wall";
             this.StickToZplus.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // StickToZminus
             // 
             this.StickToZminus.Name = "StickToZminus";
             this.StickToZminus.Size = new System.Drawing.Size(185, 22);
-            this.StickToZminus.Text = "Stick to negative wall";
+            this.StickToZminus.Text = "Stick Z to negative wall";
             this.StickToZminus.Click += new System.EventHandler(this.PathwayStickToWall);
+            this.StickToXYZViewportZ.Name = "StickToXYZViewportZ";
+            this.StickToXYZViewportZ.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportZ.Text = "Stick XYZ to collision (viewport direction)";
+            this.StickToXYZViewportZ.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // PathwayYPosStrip
             // 
@@ -9290,7 +9298,8 @@ namespace SharpOcarina
             this.toolStripDropDownButton2.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.toolStripDropDownButton2.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.StickToYplus,
-            this.StickToYminus});
+            this.StickToYminus,
+            this.StickToXYZViewportY});
             this.toolStripDropDownButton2.Image = global::SharpOcarina.Properties.Resources.options;
             this.toolStripDropDownButton2.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripDropDownButton2.Name = "toolStripDropDownButton2";
@@ -9303,15 +9312,19 @@ namespace SharpOcarina
             // 
             this.StickToYplus.Name = "StickToYplus";
             this.StickToYplus.Size = new System.Drawing.Size(155, 22);
-            this.StickToYplus.Text = "Stick to ceiling";
+            this.StickToYplus.Text = "Stick Y to ceiling";
             this.StickToYplus.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // StickToYminus
             // 
             this.StickToYminus.Name = "StickToYminus";
             this.StickToYminus.Size = new System.Drawing.Size(155, 22);
-            this.StickToYminus.Text = "Stick to ground";
+            this.StickToYminus.Text = "Stick Y to ground";
             this.StickToYminus.Click += new System.EventHandler(this.PathwayStickToWall);
+            this.StickToXYZViewportY.Name = "StickToXYZViewportY";
+            this.StickToXYZViewportY.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportY.Text = "Stick XYZ to collision (viewport direction)";
+            this.StickToXYZViewportY.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // PathwayXPosStrip
             // 
@@ -9333,7 +9346,8 @@ namespace SharpOcarina
             this.toolStripDropDownButton1.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.toolStripDropDownButton1.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.StickToXplus,
-            this.StickToXminus});
+            this.StickToXminus,
+            this.StickToXYZViewportX});
             this.toolStripDropDownButton1.Image = global::SharpOcarina.Properties.Resources.options;
             this.toolStripDropDownButton1.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripDropDownButton1.Name = "toolStripDropDownButton1";
@@ -9346,15 +9360,19 @@ namespace SharpOcarina
             // 
             this.StickToXplus.Name = "StickToXplus";
             this.StickToXplus.Size = new System.Drawing.Size(185, 22);
-            this.StickToXplus.Text = "Stick to positive wall";
+            this.StickToXplus.Text = "Stick X to positive wall";
             this.StickToXplus.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // StickToXminus
             // 
             this.StickToXminus.Name = "StickToXminus";
             this.StickToXminus.Size = new System.Drawing.Size(185, 22);
-            this.StickToXminus.Text = "Stick to negative wall";
+            this.StickToXminus.Text = "Stick X to negative wall";
             this.StickToXminus.Click += new System.EventHandler(this.PathwayStickToWall);
+            this.StickToXYZViewportX.Name = "StickToXYZViewportX";
+            this.StickToXYZViewportX.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportX.Text = "Stick XYZ to collision (viewport direction)";
+            this.StickToXYZViewportX.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // DeletePointButton
             // 
@@ -14035,14 +14053,17 @@ namespace SharpOcarina
         private ToolStripDropDownButton toolStripDropDownButton3;
         private ToolStripMenuItem StickToZplus;
         private ToolStripMenuItem StickToZminus;
+        private ToolStripMenuItem StickToXYZViewportZ;
         private ToolStrip PathwayYPosStrip;
         private ToolStripDropDownButton toolStripDropDownButton2;
         private ToolStripMenuItem StickToYplus;
         private ToolStripMenuItem StickToYminus;
+        private ToolStripMenuItem StickToXYZViewportY;
         private ToolStrip PathwayXPosStrip;
         private ToolStripDropDownButton toolStripDropDownButton1;
         private ToolStripMenuItem StickToXplus;
         private ToolStripMenuItem StickToXminus;
+        private ToolStripMenuItem StickToXYZViewportX;
         private Label SceneFunctionLabel;
         private ToolStripMenuItem DisplayAxisMenuItem;
         private ToolStripMenuItem DefaultEnvironmentMenuItem;

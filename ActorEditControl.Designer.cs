@@ -51,14 +51,17 @@
             this.DatabaseButton = new System.Windows.Forms.Button();
             this.ZPosStrip = new System.Windows.Forms.ToolStrip();
             this.toolStripDropDownButton3 = new System.Windows.Forms.ToolStripDropDownButton();
+            this.StickToXYZViewportZ = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToZplus = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToZminus = new System.Windows.Forms.ToolStripMenuItem();
             this.YPosStrip = new System.Windows.Forms.ToolStrip();
             this.toolStripDropDownButton2 = new System.Windows.Forms.ToolStripDropDownButton();
+            this.StickToXYZViewportY = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToYplus = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToYminus = new System.Windows.Forms.ToolStripMenuItem();
             this.XPosStrip = new System.Windows.Forms.ToolStrip();
             this.toolStripDropDownButton1 = new System.Windows.Forms.ToolStripDropDownButton();
+            this.StickToXYZViewportX = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToXplus = new System.Windows.Forms.ToolStripMenuItem();
             this.StickToXminus = new System.Windows.Forms.ToolStripMenuItem();
             this.label10 = new System.Windows.Forms.Label();
@@ -84,6 +87,12 @@
             this.AddButton = new System.Windows.Forms.Button();
             this.niceLine1 = new SharpOcarina.NiceLine();
             this.ToolTipHelper = new System.Windows.Forms.ToolTip(this.components);
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2 = new System.Windows.Forms.ToolStripMenuItem();
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2 = new System.Windows.Forms.ToolStripMenuItem();
             this.groupBox3.SuspendLayout();
             this.panel2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.BackCamBox)).BeginInit();
@@ -527,11 +536,18 @@
             // 
             // toolStripDropDownButton3
             // 
+            this.StickToXYZViewportZ.Name = "StickToXYZViewportZ";
+            this.StickToXYZViewportZ.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportZ.Text = "Stick XYZ to collision (viewport direction)";
+            this.StickToXYZViewportZ.Click += new System.EventHandler(this.StickToWall);
             this.toolStripDropDownButton3.BackColor = System.Drawing.Color.Transparent;
             this.toolStripDropDownButton3.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.toolStripDropDownButton3.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.StickToZplus,
-            this.StickToZminus});
+            this.StickToZminus,
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2,
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2,
+            this.StickToXYZViewportZ});
             this.toolStripDropDownButton3.Image = global::SharpOcarina.Properties.Resources.options;
             this.toolStripDropDownButton3.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripDropDownButton3.Name = "toolStripDropDownButton3";
@@ -543,15 +559,15 @@
             // StickToZplus
             // 
             this.StickToZplus.Name = "StickToZplus";
-            this.StickToZplus.Size = new System.Drawing.Size(185, 22);
-            this.StickToZplus.Text = "Stick to positive wall";
+            this.StickToZplus.Size = new System.Drawing.Size(306, 22);
+            this.StickToZplus.Text = "Stick Z to positive wall";
             this.StickToZplus.Click += new System.EventHandler(this.StickToWall);
             // 
             // StickToZminus
             // 
             this.StickToZminus.Name = "StickToZminus";
-            this.StickToZminus.Size = new System.Drawing.Size(185, 22);
-            this.StickToZminus.Text = "Stick to negative wall";
+            this.StickToZminus.Size = new System.Drawing.Size(306, 22);
+            this.StickToZminus.Text = "Stick Z to negative wall";
             this.StickToZminus.Click += new System.EventHandler(this.StickToWall);
             // 
             // YPosStrip
@@ -570,11 +586,18 @@
             // 
             // toolStripDropDownButton2
             // 
+            this.StickToXYZViewportY.Name = "StickToXYZViewportY";
+            this.StickToXYZViewportY.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportY.Text = "Stick XYZ to collision (viewport direction)";
+            this.StickToXYZViewportY.Click += new System.EventHandler(this.StickToWall);
             this.toolStripDropDownButton2.BackColor = System.Drawing.Color.Transparent;
             this.toolStripDropDownButton2.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.toolStripDropDownButton2.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.StickToYplus,
-            this.StickToYminus});
+            this.StickToYminus,
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1,
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1,
+            this.StickToXYZViewportY});
             this.toolStripDropDownButton2.Image = global::SharpOcarina.Properties.Resources.options;
             this.toolStripDropDownButton2.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripDropDownButton2.Name = "toolStripDropDownButton2";
@@ -586,15 +609,15 @@
             // StickToYplus
             // 
             this.StickToYplus.Name = "StickToYplus";
-            this.StickToYplus.Size = new System.Drawing.Size(155, 22);
-            this.StickToYplus.Text = "Stick to ceiling";
+            this.StickToYplus.Size = new System.Drawing.Size(306, 22);
+            this.StickToYplus.Text = "Stick Y to ceiling";
             this.StickToYplus.Click += new System.EventHandler(this.StickToWall);
             // 
             // StickToYminus
             // 
             this.StickToYminus.Name = "StickToYminus";
-            this.StickToYminus.Size = new System.Drawing.Size(155, 22);
-            this.StickToYminus.Text = "Stick to ground";
+            this.StickToYminus.Size = new System.Drawing.Size(306, 22);
+            this.StickToYminus.Text = "Stick Y to ground";
             this.StickToYminus.Click += new System.EventHandler(this.StickToWall);
             // 
             // XPosStrip
@@ -613,11 +636,18 @@
             // 
             // toolStripDropDownButton1
             // 
+            this.StickToXYZViewportX.Name = "StickToXYZViewportX";
+            this.StickToXYZViewportX.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportX.Text = "Stick XYZ to collision (viewport direction)";
+            this.StickToXYZViewportX.Click += new System.EventHandler(this.StickToWall);
             this.toolStripDropDownButton1.BackColor = System.Drawing.Color.Transparent;
             this.toolStripDropDownButton1.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
             this.toolStripDropDownButton1.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.StickToXplus,
-            this.StickToXminus});
+            this.StickToXminus,
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem,
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem,
+            this.StickToXYZViewportX});
             this.toolStripDropDownButton1.Image = global::SharpOcarina.Properties.Resources.options;
             this.toolStripDropDownButton1.ImageTransparentColor = System.Drawing.Color.Magenta;
             this.toolStripDropDownButton1.Name = "toolStripDropDownButton1";
@@ -630,15 +660,15 @@
             // StickToXplus
             // 
             this.StickToXplus.Name = "StickToXplus";
-            this.StickToXplus.Size = new System.Drawing.Size(185, 22);
-            this.StickToXplus.Text = "Stick to positive wall";
+            this.StickToXplus.Size = new System.Drawing.Size(306, 22);
+            this.StickToXplus.Text = "Stick X to positive wall";
             this.StickToXplus.Click += new System.EventHandler(this.StickToWall);
             // 
             // StickToXminus
             // 
             this.StickToXminus.Name = "StickToXminus";
-            this.StickToXminus.Size = new System.Drawing.Size(185, 22);
-            this.StickToXminus.Text = "Stick to negative wall";
+            this.StickToXminus.Size = new System.Drawing.Size(306, 22);
+            this.StickToXminus.Text = "Stick X to negative wall";
             this.StickToXminus.Click += new System.EventHandler(this.StickToWall);
             // 
             // label10
@@ -998,6 +1028,48 @@
             this.niceLine1.TabIndex = 20;
             this.niceLine1.TabStop = false;
             // 
+            // stickXYZToCollisionForwardsyellowAxisToolStripMenuItem
+            // 
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem.Name = "stickXYZToCollisionForwardsyellowAxisToolStripMenuItem";
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem.Size = new System.Drawing.Size(306, 22);
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem.Text = "Stick XYZ to collision forwards (yellow axis)";
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem.Click += new System.EventHandler(this.StickToWall);
+            // 
+            // stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem
+            // 
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem.Name = "stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem";
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem.Size = new System.Drawing.Size(306, 22);
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem.Text = "Stick XYZ to collision backwards (green axis)";
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem.Click += new System.EventHandler(this.StickToWall);
+            // 
+            // stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1
+            // 
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1.Name = "stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1";
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1.Size = new System.Drawing.Size(306, 22);
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1.Text = "Stick XYZ to collision forwards (yellow axis)";
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1.Click += new System.EventHandler(this.StickToWall);
+            // 
+            // stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1
+            // 
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1.Name = "stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1";
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1.Size = new System.Drawing.Size(306, 22);
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1.Text = "Stick XYZ to collision backwards (green axis)";
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1.Click += new System.EventHandler(this.StickToWall);
+            // 
+            // stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2
+            // 
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2.Name = "stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2";
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2.Size = new System.Drawing.Size(306, 22);
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2.Text = "Stick XYZ to collision forwards (yellow axis)";
+            this.stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2.Click += new System.EventHandler(this.StickToWall);
+            // 
+            // stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2
+            // 
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2.Name = "stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2";
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2.Size = new System.Drawing.Size(306, 22);
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2.Text = "Stick XYZ to collision backwards (green axis)";
+            this.stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2.Click += new System.EventHandler(this.StickToWall);
+            // 
             // ActorEditControl
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -1060,14 +1132,17 @@
         public System.Windows.Forms.ComboBox ActorComboBox;
         private System.Windows.Forms.ToolStrip XPosStrip;
         private System.Windows.Forms.ToolStripDropDownButton toolStripDropDownButton1;
+        private System.Windows.Forms.ToolStripMenuItem StickToXYZViewportX;
         private System.Windows.Forms.ToolStripMenuItem StickToXplus;
         private System.Windows.Forms.ToolStripMenuItem StickToXminus;
         private System.Windows.Forms.ToolStrip YPosStrip;
         private System.Windows.Forms.ToolStripDropDownButton toolStripDropDownButton2;
+        private System.Windows.Forms.ToolStripMenuItem StickToXYZViewportY;
         private System.Windows.Forms.ToolStripMenuItem StickToYplus;
         private System.Windows.Forms.ToolStripMenuItem StickToYminus;
         private System.Windows.Forms.ToolStrip ZPosStrip;
         private System.Windows.Forms.ToolStripDropDownButton toolStripDropDownButton3;
+        private System.Windows.Forms.ToolStripMenuItem StickToXYZViewportZ;
         private System.Windows.Forms.ToolStripMenuItem StickToZplus;
         private System.Windows.Forms.ToolStripMenuItem StickToZminus;
         private System.Windows.Forms.Button DatabaseButton;
@@ -1088,5 +1163,11 @@
         private System.Windows.Forms.CheckBox ActorPropertyBool;
         private System.Windows.Forms.Button ActorPropertyRenameFlag;
         private System.Windows.Forms.Label ActorPropertyFlagName;
+        private System.Windows.Forms.ToolStripMenuItem stickXYZToCollisionForwardsyellowAxisToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem stickXYZToCollisionForwardsyellowAxisToolStripMenuItem2;
+        private System.Windows.Forms.ToolStripMenuItem stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem2;
+        private System.Windows.Forms.ToolStripMenuItem stickXYZToCollisionForwardsyellowAxisToolStripMenuItem1;
+        private System.Windows.Forms.ToolStripMenuItem stickXYZToCollisionBackwardsgreenAxisToolStripMenuItem1;
     }
 }

@@ -1238,6 +1238,30 @@ namespace SharpOcarina
             }
         }
 
+        private float GetActorRenderScale(ZActor Actor, int render)
+        {
+            if (zobj_cache[render].ScaleArray.Length > 0)
+            {
+                int scaleid = 0;
+                if (zobj_cache[render].ScaleTarget == "Var")
+                    scaleid = (Actor.Variable & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
+                else if (zobj_cache[render].ScaleTarget == "XRot")
+                    scaleid = ((ushort)Actor.XRot & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
+                else if (zobj_cache[render].ScaleTarget == "YRot")
+                    scaleid = ((ushort)Actor.YRot & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
+                else if (zobj_cache[render].ScaleTarget == "ZRot")
+                    scaleid = ((ushort)Actor.ZRot & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
+
+                if (scaleid >= zobj_cache[render].ScaleArray.Length) scaleid = 0;
+
+                return zobj_cache[render].ScaleArray[scaleid];
+            }
+            else
+            {
+                return zobj_cache[render].scale;
+            }
+        }
+
         private void DrawActorModel2Core(ZActor Actor, bool DrawBorder, bool transparency)
         {
             ushort ActorID = !MainForm.settings.MajorasMask ? Actor.Number : (ushort)(Actor.Number & 0x0FFF);
@@ -1307,27 +1331,7 @@ namespace SharpOcarina
                     GL.Arb.ProgramEnvParameter4(AssemblyProgramTargetArb.FragmentProgram, 2, 0, 0, 0, 0);
                 }
 
-                //sets the scale
-                if (zobj_cache[render].ScaleArray.Length > 0)
-                {
-                    int scaleid = 0;
-                    if (zobj_cache[render].ScaleTarget == "Var")
-                        scaleid = (Actor.Variable & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
-                    else if (zobj_cache[render].ScaleTarget == "XRot")
-                        scaleid = ((ushort)Actor.XRot & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
-                    else if (zobj_cache[render].ScaleTarget == "YRot")
-                        scaleid = ((ushort)Actor.YRot & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
-                    else if (zobj_cache[render].ScaleTarget == "ZRot")
-                        scaleid = ((ushort)Actor.ZRot & zobj_cache[render].ScaleMask) >> zobj_cache[render].ScalePosition;
-
-                    if (scaleid >= zobj_cache[render].ScaleArray.Length) scaleid = 0;
-
-                    scale = zobj_cache[render].ScaleArray[scaleid];
-                }
-                else
-                {
-                    scale = zobj_cache[render].scale;
-                }
+                scale = GetActorRenderScale(Actor, render);
 
                 if (zobj_cache[render].Limbs.Count == 0)
                 {
@@ -4339,14 +4343,14 @@ namespace SharpOcarina
                     {
                         //objpos.X += ((Math.Cos(CamYRotd) * pickObjDisplacement.X));
                         //objpos.Z += ((Math.Sin(CamYRotd) * pickObjDisplacement.X));
-                        objpos.Y = MoveToCollision(new Vector3((float)objpos.X, (float)objpos.Y + 50, (float)objpos.Z), new Vector3(0, -30000, 0)).Y;
+                        objpos.Y = MoveToCollision(new Vector3((float)objpos.X, (float)objpos.Y + 50, (float)objpos.Z), new Vector3((float)objpos.X, (float)objpos.Y - 30000, (float)objpos.Z), target as ZActor).Y;
                     }
                     //up
                     else if (KeysDown[(int)ActorControlKeys[Math.Abs(Camera.Rot.X) > 90 ? 0 : 1]])
                     {
                         //objpos.X += ((Math.Cos(CamYRotd) * pickObjDisplacement.X));
                         //objpos.Z += ((Math.Sin(CamYRotd) * pickObjDisplacement.X));
-                        objpos.Y = MoveToCollision(new Vector3((float)objpos.X, (float)objpos.Y - 50, (float)objpos.Z), new Vector3(0, 30000, 0)).Y;
+                        objpos.Y = MoveToCollision(new Vector3((float)objpos.X, (float)objpos.Y - 50, (float)objpos.Z), new Vector3((float)objpos.X, (float)objpos.Y + 30000, (float)objpos.Z), target as ZActor).Y;
                     }
                     else if (KeysDown[(int)ActorControlKeys[CKey]]) // C
                     {
@@ -11167,33 +11171,55 @@ namespace SharpOcarina
             UpdatePathwayEdit();
         }
 
+        public Vector3 GetViewportForwardDirection()
+        {
+            double xrot = Camera.Rot.X * Math.PI / 180.0;
+            double yrot = Camera.Rot.Y * Math.PI / 180.0;
+            if (Camera.Rot.X >= 90.0f || Camera.Rot.X <= -90.0f)
+                return new Vector3(0, (float)-Math.Sin(xrot), 0);
+
+            return new Vector3((float)(Math.Sin(yrot) * Math.Cos(xrot)),
+                (float)-Math.Sin(xrot), (float)(-Math.Cos(yrot) * Math.Cos(xrot)));
+        }
+
         private void PathwayStickToWall(object sender, EventArgs e)
         {
             ToolStripMenuItem obj = (ToolStripMenuItem)sender;
             if (CurrentScene == null || CurrentScene.Pathways.Count <= 0) return;
 
-            Vector3 from = CurrentScene.Pathways[(int)PathwayNumber.Value].Points[PathwayListBox.SelectedIndex];
+            List<Vector3> points = CurrentScene.Pathways[(int)PathwayNumber.Value].Points;
+            int pointIndex = PathwayListBox.SelectedIndex;
+            if (pointIndex < 0 || pointIndex >= points.Count) return;
+            Vector3 from = points[pointIndex];
 
             String operation = obj.Name.Replace("StickTo", "");
             float Xdif = 0, Ydif = 0, Zdif = 0;
             if (operation.Contains("X") && operation.Contains("plus")) Xdif = 30000;
-            if (operation.Contains("X") && operation.Contains("minus")) Xdif = -30000;
-            if (operation.Contains("Y") && operation.Contains("plus")) Ydif = 30000;
-            if (operation.Contains("Y") && operation.Contains("minus")) Ydif = -30000;
-            if (operation.Contains("Z") && operation.Contains("plus")) Zdif = 30000;
-            if (operation.Contains("Z") && operation.Contains("minus")) Zdif = -30000;
+            else if (operation.Contains("X") && operation.Contains("minus")) Xdif = -30000;
+            else if (operation.Contains("Y") && operation.Contains("plus")) Ydif = 30000;
+            else if (operation.Contains("Y") && operation.Contains("minus")) Ydif = -30000;
+            else if (operation.Contains("Z") && operation.Contains("plus")) Zdif = 30000;
+            else if (operation.Contains("Z") && operation.Contains("minus")) Zdif = -30000;
+            else if (operation.Contains("XYZ") && operation.Contains("Viewport"))
+            {
+                Vector3 direction = GetViewportForwardDirection() * 30000;
+                Xdif = direction.X;
+                Ydif = direction.Y;
+                Zdif = direction.Z;
+            }
 
             Vector3 newpos = MoveToCollision(from, new Vector3(from.X + Xdif, from.Y + Ydif, from.Z + Zdif));
 
             if (newpos != new Vector3(-1, -1, -1))
             {
-                CurrentScene.Pathways[(int)PathwayNumber.Value].Points[PathwayListBox.SelectedIndex] = newpos;
+                StoreUndo(_Pathway_);
+                points[pointIndex] = newpos;
                 UpdatePathwayEdit();
             }
 
         }
 
-        private Vector3 MoveToCollision(Vector3 pos, Vector3 dir)
+        public Vector3 MoveToCollision(Vector3 pos, Vector3 dir, ZActor target = null)
         {
             Vector3 output = new Vector3(-1, -1, -1);
             float dist = 999999;
@@ -11203,8 +11229,6 @@ namespace SharpOcarina
 
                 foreach (ObjFile.Triangle Tri in Group.Triangles)
                 {
-
-
                     Vector3 collision = ObjFile.RayCollision(
                         CurrentScene.ColModel.Vertices[Tri.VertIndex[0]],
                         CurrentScene.ColModel.Vertices[Tri.VertIndex[1]],
@@ -11221,38 +11245,62 @@ namespace SharpOcarina
 
 
             }
-            if (settings.RenderActors)
+            if (settings.RenderActors && RoomList.SelectedIndex >= 0 && RoomList.SelectedIndex < CurrentScene.Rooms.Count)
             {
 
                 foreach (ZActor Actor in CurrentScene.Rooms[RoomList.SelectedIndex].ZActors)
                 {
+                    if (Actor == target) continue;
                     ushort ActorID = !MainForm.settings.MajorasMask ? Actor.Number : (ushort)(Actor.Number & 0x0FFF);
                     int render = FindActorRender((ushort)((ActorID == 0 && settings.RenderChildLink) ? 0xFFFF : ActorID), Actor.Variable);
-                    if (render != -1 && zobj_cache[render].collision != null)
-                        foreach (ObjFile.Group Group in zobj_cache[render].collision.Groups)
-                        {
-                            foreach (ObjFile.Triangle Tri in Group.Triangles)
-                            {
-                                ObjFile.Vertex[] v = new ObjFile.Vertex[3];
-                                for (int b = 0; b < 3; b++)
-                                    v[b] = new ObjFile.Vertex(zobj_cache[render].collision.Vertices[Tri.VertIndex[b]].X * zobj_cache[render].scale + Actor.XPos,
-                                        zobj_cache[render].collision.Vertices[Tri.VertIndex[b]].Y * zobj_cache[render].scale + Actor.YPos,
-                                        zobj_cache[render].collision.Vertices[Tri.VertIndex[b]].Z * zobj_cache[render].scale + Actor.ZPos);
+                    if (render == -1 || zobj_cache[render].collision == null) continue;
 
-                                Vector3 collision = ObjFile.RayCollision(
-                                    v[0],
-                                    v[1],
-                                    v[2],
-                                    pos,
-                                    dir,
-                                    1);
-                                if (collision != new Vector3(-1, -1, -1) && dist > Distance3D(pos, collision))
-                                {
-                                    dist = Distance3D(pos, collision);
-                                    output = collision;
-                                }
+                    float scale = GetActorRenderScale(Actor, render);
+                    float xrot = !zobj_cache[render].IgnoreRot[0] ? Actor.XRot : 0;
+                    float yrot = !zobj_cache[render].IgnoreRot[1] ? Actor.YRot : 0;
+                    float zrot = !zobj_cache[render].IgnoreRot[2] ? Actor.ZRot : 0;
+                    float radians = (float)(Math.PI / 180.0);
+                    Matrix4 transform = Matrix4.CreateScale(scale);
+                    // match the transform used to draw the actor collision
+                    if (settings.MajorasMask && !settings.IgnoreMMDaySystem)
+                    {
+                        transform *= Matrix4.CreateRotationX((((ushort)zrot & 0xFF80) >> 7) * radians);
+                        transform *= Matrix4.CreateRotationY((((ushort)xrot & 0xFF80) >> 7) * radians);
+                        transform *= Matrix4.CreateRotationZ((((ushort)yrot & 0xFF80) >> 7) * radians);
+                    }
+                    else
+                    {
+                        transform *= Matrix4.CreateRotationZ((zrot + zobj_cache[render].RotZ * globalframe) / 182.04444444444444444444444444444f * radians);
+                        transform *= Matrix4.CreateRotationX((xrot + zobj_cache[render].RotX * globalframe) / 182.04444444444444444444444444444f * radians);
+                        transform *= Matrix4.CreateRotationY((yrot + zobj_cache[render].RotY * globalframe) / 182.04444444444444444444444444444f * radians);
+                    }
+                    transform *= Matrix4.CreateTranslation(Actor.XPos, Actor.YPos + zobj_cache[render].Yoff, Actor.ZPos);
+                    foreach (ObjFile.Group Group in zobj_cache[render].collision.Groups)
+                    {
+                        foreach (ObjFile.Triangle Tri in Group.Triangles)
+                        {
+                            ObjFile.Vertex[] v = new ObjFile.Vertex[3];
+                            for (int b = 0; b < 3; b++)
+                            {
+                                ObjFile.Vertex vertex = zobj_cache[render].collision.Vertices[Tri.VertIndex[b]];
+                                Vector3 position = Vector3.TransformPosition(new Vector3((float)vertex.X, (float)vertex.Y, (float)vertex.Z), transform);
+                                v[b] = new ObjFile.Vertex(position.X, position.Y, position.Z);
+                            }
+
+                            Vector3 collision = ObjFile.RayCollision(
+                                v[0],
+                                v[1],
+                                v[2],
+                                pos,
+                                dir,
+                                1);
+                            if (collision != new Vector3(-1, -1, -1) && dist > Distance3D(pos, collision))
+                            {
+                                dist = Distance3D(pos, collision);
+                                output = collision;
                             }
                         }
+                    }
                 }
             }
             return output;
