@@ -1810,7 +1810,7 @@ namespace SharpOcarina
                 int hierarchyfound = 0;
                 int animationfound = 0;
 
-                for (int i = 0; i < zobj.Length; i += 0x4)
+                for (int i = 4; i + 8 <= zobj.Length; i += 0x4)
                 {
                     if (zobj[i] == bank && (zobj[i + 3] & 3) == 0 && zobj[i + 4] != 0 && zobj[i + 5] == 0x00 && zobj[i + 6] == 0x00 && zobj[i + 7] == 0x00)
                     {
@@ -1840,7 +1840,7 @@ namespace SharpOcarina
 
                         for (int ii = 0; ii < zobj.Length; ii += 4)
                         {
-                            if (!(ii + 4 > zobj.GetUpperBound(0)))
+                            if (ii + 16 <= zobj.Length)
                             {
                                 if (zobj[ii + 2] == 0x00 && zobj[ii + 3] == 0x00 && zobj[ii + 4] == bank && zobj[ii + 8] == bank && zobj[ii + 14] == 0x00 && zobj[ii + 15] == 0x00 && Helpers.Read24S(zobjlist, ii + 5) < zobj.Length)
                                 {
@@ -1862,7 +1862,7 @@ namespace SharpOcarina
                         }
                         
                         int counter = 0;
-                        short[] prevlimb = new short[] { 0, 0, 0 };
+                        List<uint> limbDisplayLists = new List<uint>();
 
                         while (counter != limb_count)
                         {
@@ -1875,38 +1875,22 @@ namespace SharpOcarina
                             limb.firstchild = (sbyte)zobjlist[limboffset + 6];
                             limb.nextchild = (sbyte)zobjlist[limboffset + 7];
                             limb.rotation = new Vector3(0,0,0);
-                            limb.rotation.X = Helpers.Read16(zobjlist, MainForm.Clamp(animrotvaloffset + 2 * (Helpers.Read16(zobjlist, (int)(animrotindexoffset + 6 + 6 * counter))), 0, zobjlist.Count - 2));
-                            limb.rotation.Y = Helpers.Read16(zobjlist, MainForm.Clamp(animrotvaloffset + 2 * (Helpers.Read16(zobjlist, (int)(animrotindexoffset + 8 + 6 * counter))),0,zobjlist.Count-2));
-                            limb.rotation.Z = Helpers.Read16(zobjlist, MainForm.Clamp(animrotvaloffset + 2 * (Helpers.Read16(zobjlist, (int)(animrotindexoffset + 10 + 6 * counter))), 0, zobjlist.Count - 2));
+                            if (animationfound > 0)
+                            {
+                                limb.rotation.X = Helpers.Read16(zobjlist, MainForm.Clamp(animrotvaloffset + 2 * (Helpers.Read16(zobjlist, (int)(animrotindexoffset + 6 + 6 * counter))), 0, zobjlist.Count - 2));
+                                limb.rotation.Y = Helpers.Read16(zobjlist, MainForm.Clamp(animrotvaloffset + 2 * (Helpers.Read16(zobjlist, (int)(animrotindexoffset + 8 + 6 * counter))),0,zobjlist.Count-2));
+                                limb.rotation.Z = Helpers.Read16(zobjlist, MainForm.Clamp(animrotvaloffset + 2 * (Helpers.Read16(zobjlist, (int)(animrotindexoffset + 10 + 6 * counter))), 0, zobjlist.Count - 2));
+                            }
                             limb.parent = -1;
 
-                            if ((uint)Helpers.Read24S(zobjlist, limboffset + 9) != 0x000000) //if limb has dlist
+                            // the first animation entry is root translation
+                            if (counter == 0 && animationfound > 0)
                             {
-                                int target = counter;
-                                while (true)
-                                {
-                                    target = objrender.Limbs.FindIndex(x => ((Limb)x).firstchild == target);
-                                    if (target == -1) break;
-                                    prevlimb[0] += objrender.Limbs[target].x;
-                                    prevlimb[1] += objrender.Limbs[target].y;
-                                    prevlimb[2] += objrender.Limbs[target].z;
-                                    break;
-                                }
-
-                                UcodeSimulator.limbtransformations.Add(new short[] { (short) (limb.x + prevlimb[0]), (short)(limb.y + prevlimb[1]), (short)(limb.z + prevlimb[2]) });
-                                prevlimb = new short[] { 0, 0, 0 };
-
-                                SayakaGL.UcodeSimulator.ReadDL((int) bank, Helpers.Read32(zobjlist, limboffset + 8), ref limb.DList);
-
-                                SayakaGL.UcodeSimulator.ParseAllDLs(ref limb.DList);
-
+                                limb.x = Helpers.Read16S(zobjlist, animrotvaloffset + 2 * Helpers.Read16(zobjlist, animrotindexoffset));
+                                limb.y = Helpers.Read16S(zobjlist, animrotvaloffset + 2 * Helpers.Read16(zobjlist, animrotindexoffset + 2));
+                                limb.z = Helpers.Read16S(zobjlist, animrotvaloffset + 2 * Helpers.Read16(zobjlist, animrotindexoffset + 4));
                             }
-                            else
-                            {
-                            //    prevlimb[0] += limb.x;
-                            //     prevlimb[1] += limb.y;
-                            //    prevlimb[2] += limb.z;
-                            }
+                            limbDisplayLists.Add(Helpers.Read32(zobjlist, limboffset + 8));
 
                             objrender.Limbs.Add(limb);
 
@@ -1916,20 +1900,26 @@ namespace SharpOcarina
 
                         }
 
-                        for (int b = 0; b < objrender.Limbs.Count; b++)
+                        Matrix4d[] limbMatrices = new Matrix4d[objrender.Limbs.Count];
+                        UcodeSimulator.limbtransformations.Clear();
+                        BuildLimbMatrices(objrender.Limbs, limbDisplayLists, limbMatrices, 0, -1, Matrix4d.Identity);
+                        try
                         {
-                            if (objrender.Limbs[b].firstchild != -1)
+                            for (int b = 0; b < objrender.Limbs.Count; b++)
                             {
-                                Limb tmplimb = objrender.Limbs[objrender.Limbs[b].firstchild];
-                                tmplimb.parent = (sbyte)b;
-                                objrender.Limbs[objrender.Limbs[b].firstchild] = tmplimb;
+                                if ((limbDisplayLists[b] & 0x00FFFFFF) == 0) continue;
+                                Limb limb = objrender.Limbs[b];
+                                UcodeSimulator.CurrentLimbMatrix = limbMatrices[b];
+                                UcodeSimulator.ReadDL((int)bank, limbDisplayLists[b], ref limb.DList);
+                                UcodeSimulator.ParseAllDLs(ref limb.DList);
+                                objrender.Limbs[b] = limb;
                             }
-                            if (objrender.Limbs[b].nextchild != -1)
-                            {
-                                Limb tmplimb = objrender.Limbs[objrender.Limbs[b].nextchild];
-                                tmplimb.parent = (sbyte)b;
-                                objrender.Limbs[objrender.Limbs[b].nextchild] = tmplimb;
-                            }
+                        }
+                        finally
+                        {
+                            UcodeSimulator.limbtransformations.Clear();
+                            UcodeSimulator.CurrentLimbMatrix = Matrix4d.Identity;
+                            UcodeSimulator.ResetVertexMatrix();
                         }
 
                         MainForm.zobj_cache.Add(objrender);
@@ -5424,6 +5414,20 @@ namespace SharpOcarina
                 this.DLists = DLists;
                 this.Limbs = Limbs;
             }
+        }
+
+        private static void BuildLimbMatrices(List<Limb> limbs, List<uint> displayLists,
+            Matrix4d[] matrices, int index, int parent, Matrix4d parentMatrix)
+        {
+            if (index < 0 || index >= limbs.Count) return;
+            Limb limb = limbs[index];
+            limb.parent = (sbyte)parent;
+            limbs[index] = limb;
+            matrices[index] = UcodeSimulator.GetLimbMatrix(limb, parentMatrix);
+            if ((displayLists[index] & 0x00FFFFFF) != 0)
+                UcodeSimulator.limbtransformations.Add(matrices[index]);
+            BuildLimbMatrices(limbs, displayLists, matrices, limb.firstchild, index, matrices[index]);
+            BuildLimbMatrices(limbs, displayLists, matrices, limb.nextchild, parent, parentMatrix);
         }
 
         public struct Limb

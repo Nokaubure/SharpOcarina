@@ -13,7 +13,13 @@
     - Unreferenced assets are discarded
 	- Can't edit ROMs directly, its made specifically for z64rom and other project tools such as zzrtl
 
+- Actor rendering now displays the model joints correctly. Several incorrect renders like poes and moblins have been fixed too.
+
+- [TODO] Auto render mode
+
 - Added "RotX" and "RotZ" properties on actor rendering, which do the same as RotY but for X and Z axis
+
+
 
 - Fixed an issue where files would fail to be located when loading xmls. The fix ensures retrocompatibility with old scenes too
 

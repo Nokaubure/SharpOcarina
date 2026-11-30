@@ -176,7 +176,28 @@ namespace SharpOcarina.SayakaGL
         static UcodeCommandDelegate[] UcodeCommands = new UcodeCommandDelegate[256];
         public static byte DLCmd, EndDLCmd, RDPHalf1Cmd;
         public static int limbID = -1;
-        public static List<short[]> limbtransformations = new List<short[]>();
+        public static List<Matrix4d> limbtransformations = new List<Matrix4d>();
+        public static Matrix4d CurrentLimbMatrix = Matrix4d.Identity;
+        static Matrix4d VertexMatrix = Matrix4d.Identity;
+        static Stack<Matrix4d> MatrixStack = new Stack<Matrix4d>();
+
+        public static Matrix4d GetLimbMatrix(ZScene.Limb limb, Matrix4d parent)
+        {
+            double angle = Math.PI / 32768.0;
+            // X/Y/Z rotation then translation
+            return Matrix4d.CreateRotationX(limb.rotation.X * angle) *
+                Matrix4d.CreateRotationY(limb.rotation.Y * angle) *
+                Matrix4d.CreateRotationZ(limb.rotation.Z * angle) *
+                Matrix4d.CreateTranslation(limb.x, limb.y, limb.z) * parent;
+        }
+
+        public static void ResetVertexMatrix()
+        {
+            limbID = -1;
+            VertexMatrix = Matrix4d.Identity;
+            MatrixStack.Clear();
+        }
+
         public static string currentfilename = "";
         public static UInt32[] textureoffsets = new uint[15];
 
@@ -869,6 +890,7 @@ namespace SharpOcarina.SayakaGL
 
                 // Parse all commands of the Display List
               
+                ResetVertexMatrix();
                 ParseDL(CurrentDL);
 
                 // for texture scrolling
@@ -881,6 +903,7 @@ namespace SharpOcarina.SayakaGL
                 if (CurrentDL.Highlight == true && ParseMode != 2)
                 {
                     ParseMode = 1;
+                    ResetVertexMatrix();
                     ParseDL(CurrentDL);
                     ParseMode = 0;
                 }
@@ -1212,32 +1235,18 @@ namespace SharpOcarina.SayakaGL
             byte N = (byte)((w0 >> 12) & 0xFF);
             byte V0 = (byte)(((w0 >> 1) & 0x7F) - N);
 
-            if (N > 32 || V0 > 32 || GameHandler.IsAddressValid(w1) == false) return;
+            if (N > 32 || V0 + N > 32 || GameHandler.IsAddressValid(w1) == false) return;
 
-            if (V0 == 0) CurrentVertices = new VertexStruct[32];
+            if (CurrentVertices == null) CurrentVertices = new VertexStruct[32];
 
             int VSegment = (int)(w1 >> 24);
             UInt32 VOffset = (w1 & 0x00FFFFFF);
-
-            double[] modifier = new double[] { 1, 1, 1 };
-
-            /*
-            if (limbID != -1 && limbtransformations.Count > 0) modifier = new double[]
-            {
-                -limbtransformations[limbtransformations.Count - 1][0] ,
-                -limbtransformations[limbtransformations.Count - 1][1] ,
-                -limbtransformations[limbtransformations.Count - 1][2]
-            };*/
-
-            if (limbID != -1 && limbtransformations.Count > 0) modifier = new double[] { 0, 0,0 };
-
-
 
             for (int i = 0; i < N; i++)
             {
                 CurrentVertices[V0 + i] = (new VertexStruct()
                 {
-                    Position = new Vector3d((double)GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset) * modifier[0], (double)GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset + 2) * modifier[1], (double)GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset + 4) * modifier[2]),
+                    Position = new Vector3d((double)GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset), (double)GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset + 2), (double)GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset + 4)),
                     TexCoord = new Vector2d(GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset + 8), GameHandler.Read16S(GameHandler.RAM[VSegment].Data, VOffset + 10)),
                     Colors = new Color4(GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 12), GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 13), GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 14), GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 15)),
                     Normals = new Vector3d(unchecked((sbyte)GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 12)), unchecked((sbyte)GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 13)), unchecked((sbyte)GameHandler.Read8(GameHandler.RAM[VSegment].Data, VOffset + 14))),
@@ -1245,6 +1254,8 @@ namespace SharpOcarina.SayakaGL
                     InFileNumber = CurrentDL.InFileNumber
                 });
 
+                CurrentVertices[V0 + i].Position = Vector3d.TransformPosition(CurrentVertices[V0 + i].Position, VertexMatrix);
+                CurrentVertices[V0 + i].Normals = Vector3d.TransformVector(CurrentVertices[V0 + i].Normals, VertexMatrix);
                 VOffset += 16;
             }
         }
@@ -1283,7 +1294,6 @@ namespace SharpOcarina.SayakaGL
 
         private static void Ucode_F3DEX2_ENDDL(UInt32 w0, UInt32 w1)
         {
-            limbID = -1;
         }
 
         private static void Ucode_F3DEX2_TEXTURE(UInt32 w0, UInt32 w1)
@@ -1605,78 +1615,41 @@ namespace SharpOcarina.SayakaGL
         private static void Ucode_F3DEX2_MTX(UInt32 w0, UInt32 w1)
         {
 
-            if (limbtransformations.Count == 0) return;
-            if (limbID != -1)
+            uint flags = (w0 & 0xFF) ^ 1;
+            if ((flags & 4) != 0) return;
+            int segment = (int)(w1 >> 24);
+            uint offset = w1 & 0x00FFFFFF;
+            Matrix4d matrix;
+            if (segment == 0x0D && limbtransformations.Count > 0)
             {
-                limbID = -1;
-                //DebugConsole.WriteLine("Rendering the rest of the vertex");
-                return;
-            };
-
-            
-
-            // Get address elements
-            int Segment = (int)(w1 >> 24);
-            UInt32 Offset = (w1 & 0x00FFFFFF);
-
-            if (Offset != 0) limbID = (int)(Offset / 0x40);
-            else limbID = 0;
-
-            
-
-           // DebugConsole.WriteLine("Rendering matrix vertex of limb " + limbtransformations.Count + "joining to " + limbID);
-
-            if (limbID > limbtransformations.Count - 1) {
-                limbID = 0; 
-                //DebugConsole.WriteLine("wtf? joining to 0 instead"); 
+                int index = (int)(offset / 0x40);
+                if ((offset & 0x3F) != 0 || index >= limbtransformations.Count) return;
+                limbID = index;
+                matrix = limbtransformations[index] * Matrix4d.Invert(CurrentLimbMatrix);
             }
-
-           
-
-            // If matrix is supposed to be read from RDRAM, pop current matrix stack and return
-            if (Segment == 0x80) // || Segment == 0xD
+            else
             {
-                GL.PopMatrix();
-                return;
-            }
-
-          //  DebugConsole.WriteLine("rendering matrix");
-
-            // If matrix address is invalid, return
-        //    if (GameHandler.IsAddressValid(w1) == false) return;
-
-
-
-            // Prepare variables for reading
-            int MtxTemp1 = 0, MtxTemp2 = 0;
-            double[] TempMatrix = new double[16];
-
-            // Conversion loop
-            for (int x = 0; x < 4; x++)
-            {
-                for (int y = 0; y < 4; y++)
+                if (!GameHandler.IsAddressValid(w1) ||
+                    (long)offset + 64 > GameHandler.RAM[segment].Data.Length) return;
+                double[] v = new double[16];
+                for (int i = 0; i < 16; i++)
                 {
-               //     MtxTemp1 = GameHandler.Read16(GameHandler.RAM[Segment].Data, Offset);
-               //     MtxTemp2 = GameHandler.Read16(GameHandler.RAM[Segment].Data, Offset + 32);
-                     TempMatrix[(x * 4) + y] = ((MtxTemp1 << 16) | MtxTemp2) * (1.0f / 65536.0f);
-                    Offset += 2;
+                    int value = (GameHandler.Read16S(GameHandler.RAM[segment].Data, offset + (uint)(i * 2)) << 16) |
+                        GameHandler.Read16(GameHandler.RAM[segment].Data, offset + 32 + (uint)(i * 2));
+                    v[i] = value / 65536.0;
                 }
+                matrix = new Matrix4d(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
+                    v[8], v[9], v[10], v[11], v[12], v[13], v[14], v[15]);
             }
-
-
-            // Push current matrix to stack, then multiply with the matrix just read
-          //  GL.PushMatrix();
-           // GL.MultMatrix(new double[] { 1,2, 3, 4, 5, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1 });
-           // GL.Translate(111,0,0);
-          // GL.MultMatrix(TempMatrix);
-            
-
+            if ((flags & 1) != 0) MatrixStack.Push(VertexMatrix);
+            VertexMatrix = (flags & 2) != 0 ? matrix : matrix * VertexMatrix;
         }
 
         private static void Ucode_F3DEX2_POPMTX(UInt32 w0, UInt32 w1)
         {
-            // Because MTX is simulated via OZMAV-style matrix faking, just pop the OpenGL matrix stack
-            GL.PopMatrix();
+            uint count = w1 / 64;
+            while (count-- > 0 && MatrixStack.Count > 0)
+                VertexMatrix = MatrixStack.Pop();
         }
 
         #endregion
