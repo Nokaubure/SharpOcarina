@@ -183,7 +183,7 @@ namespace SharpOcarina
             int[] ValidValues = new int[] { 8, 16, 32, 64, 128, 256, 512 };
 
             if (Array.Find(ValidValues, element => element == Width) == 0) return false;
-            if (Array.Find(ValidValues, element => element == Height) == 0) return false;
+            if (Height != 4 && Array.Find(ValidValues, element => element == Height) == 0) return false;
 
             return true;
         }

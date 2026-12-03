@@ -47,6 +47,8 @@ Auto-Update breaks if going from 1.66 and below! manual download: https://github
 
 - Fixed an issue where it wasn't possible to preview cameras that don't use the FOV field
 
+- Fixed an issue where textures of height 4 could not be used. Width 4 is still disabled.
+
 --------------
 ---1.68
 --------------
