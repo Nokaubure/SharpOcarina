@@ -2131,75 +2131,70 @@ namespace SharpOcarina
                 return;
             }
 
-            if (CurrentScene != null && CurrentScene.Prerendered && CurrentScene.Cameras.Count > 0 && viewSceneCamera)
+            if (CurrentScene != null && CurrentScene.Cameras.Count > 0 && viewSceneCamera)
             {
-                //TODO
-
                 
                 if (!notresize)
                 {
                     notresize = true;
 
-                    //Set43Viewport();
-
-                    /*
-                    glControl1.Size = new Size(prevwidth, (int)(prevheight * 0.75));
-                    FormBorderStyle = FormBorderStyle.FixedDialog;*/
-
                 }
 
-                GL.Color4(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
-                GL.MatrixMode(MatrixMode.Projection);
-                GL.LoadIdentity();
-                GL.Ortho(0, 320, 240, 0, -1, 1);
-                GL.MatrixMode(MatrixMode.Modelview);
-                GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+                if (CurrentScene.Prerendered)
+                {
+                    GL.Color4(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+                    GL.MatrixMode(MatrixMode.Projection);
+                    GL.LoadIdentity();
+                    GL.Ortho(0, 320, 240, 0, -1, 1);
+                    GL.MatrixMode(MatrixMode.Modelview);
+                    GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
-                GL.LoadIdentity();
-                GL.Disable(EnableCap.DepthTest);
-                GL.Enable(EnableCap.Blend);
-                GL.Enable(EnableCap.Texture2D);
-                GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+                    GL.LoadIdentity();
+                    GL.Disable(EnableCap.DepthTest);
+                    GL.Enable(EnableCap.Blend);
+                    GL.Enable(EnableCap.Texture2D);
+                    GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
 
-                int textureID;
+                    int textureID;
 
-                Bitmap bitmap = new Bitmap(CurrentScene.prerenderimages[CurrentScene.Cameras[(int)CameraSelect.Value].Unk1 < CurrentScene.prerenderimages.Count ? CurrentScene.Cameras[(int)CameraSelect.Value].Unk1 : 0]);
+                    Bitmap bitmap = new Bitmap(CurrentScene.prerenderimages[CurrentScene.Cameras[(int)CameraSelect.Value].Unk1 < CurrentScene.prerenderimages.Count ? CurrentScene.Cameras[(int)CameraSelect.Value].Unk1 : 0]);
 
-                GL.GenTextures(1, out textureID);
-                GL.BindTexture(TextureTarget.Texture2D, textureID);
+                    GL.GenTextures(1, out textureID);
+                    GL.BindTexture(TextureTarget.Texture2D, textureID);
 
-                BitmapData data = bitmap.LockBits(new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height),
-                    ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    BitmapData data = bitmap.LockBits(new System.Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height),
+                        ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
 
-                GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, data.Width, data.Height, 0,
-                    OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
-                bitmap.UnlockBits(data);
+                    GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba, data.Width, data.Height, 0,
+                        OpenTK.Graphics.OpenGL.PixelFormat.Bgra, PixelType.UnsignedByte, data.Scan0);
+                    bitmap.UnlockBits(data);
 
 
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.Repeat);
-                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.Repeat);
+                    GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+                    GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+                    GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.Repeat);
+                    GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.Repeat);
 
-                GL.BindTexture(TextureTarget.Texture2D, textureID);
+                    GL.BindTexture(TextureTarget.Texture2D, textureID);
 
-                GL.Begin(BeginMode.Quads);
-                GL.TexCoord2(0, 0);
-                GL.Vertex2(0, 0);
-                GL.TexCoord2(0, 1);
-                GL.Vertex2(0, 240);
-                GL.TexCoord2(1, 1);
-                GL.Vertex2(320, 240);
-                GL.TexCoord2(1, 0);
-                GL.Vertex2(320, 0);
-                GL.End();
+                    GL.Begin(BeginMode.Quads);
+                    GL.TexCoord2(0, 0);
+                    GL.Vertex2(0, 0);
+                    GL.TexCoord2(0, 1);
+                    GL.Vertex2(0, 240);
+                    GL.TexCoord2(1, 1);
+                    GL.Vertex2(320, 240);
+                    GL.TexCoord2(1, 0);
+                    GL.Vertex2(320, 0);
+                    GL.End();
 
-                GL.DeleteTexture(textureID);
+                    GL.DeleteTexture(textureID);
 
-                GL.Disable(EnableCap.Texture2D);
-                GL.Disable(EnableCap.Blend);
-                GL.Enable(EnableCap.DepthTest);
-                GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+                    GL.Disable(EnableCap.Texture2D);
+                    GL.Disable(EnableCap.Blend);
+                    GL.Enable(EnableCap.DepthTest);
+                    GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+                }
 
                 Set43Viewport();
 
@@ -7669,6 +7664,8 @@ namespace SharpOcarina
 
             if (!WarningUnsavedChanges(true)) return;
 
+            if (viewSceneCamera) ToggleSceneCameraView(false);
+
             NowLoading = true;
 
             SimulateN64CheckBox.Checked = false;
@@ -10695,7 +10692,13 @@ namespace SharpOcarina
             {
                 foreach (ObjFile.Material s in room.ObjModel.AdditionalTextures)
                 {
-                    if(CurrentScene.AdditionalTextures.Find(x => x.Name == Path.GetFileName(s.map_Kd)) == null) AdditionalTexture_Add(s.map_Kd);
+                    ObjFile.Material sceneMaterial = CurrentScene.AdditionalTextures.Find(x => x.Name == Path.GetFileName(s.map_Kd));
+                    if (sceneMaterial == null)
+                    {
+                        AdditionalTexture_Add(s.map_Kd);
+                        sceneMaterial = CurrentScene.AdditionalTextures.Find(x => x.Name == Path.GetFileName(s.map_Kd));
+                    }
+                    if (sceneMaterial != null) sceneMaterial.tags = s.tags;
                 }
             }
 
@@ -13318,7 +13321,7 @@ namespace SharpOcarina
 
             if (message)
             {
-                MessageBox.Show("Doors added: " + doorcount + "!\nWaterboxes added: " + waterboxcount + "!\nCameras added: " + cameracount + "!\nUsage:\n#Door or #BlackPlane in your collision groups to auto-plsvr transition actors\n#Waterbox in your room models to auto-place waterboxes",
+                MessageBox.Show("Doors added: " + doorcount + "!\nWaterboxes added: " + waterboxcount + "!\nCameras added: " + cameracount + "!\nUsage:\n#Door or #BlackPlane in your collision groups to auto-place transition actors\n#Waterbox in your room models to auto-place waterboxes\nUse blender SO plugin 1.1.7 if you want to export cameras from blender",
                     "Message", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
             }
             transitionEditControl.UpdateActorEdit();
@@ -15761,9 +15764,9 @@ namespace SharpOcarina
                         waterbox.ZPos = Helpers.Read16S(data, i + 4);
                         waterbox.XSize = Helpers.Read16S(data, i + 6);
                         waterbox.ZSize = Helpers.Read16S(data, i + 8);
-                        int properties = Helpers.Read16(data, i + 0xC);
-                        waterbox.Room = (byte)(properties & 0xE000);
-                        waterbox.Env = (byte)(properties & 0x1F00);
+                        ushort properties = Helpers.Read16(data, i + 0xE);
+                        waterbox.Room = (byte)((properties & 0xE000) >> 13);
+                        waterbox.Env = (byte)((properties & 0x1F00) >> 8);
                         waterbox.Camera = (byte)(properties & 0x00FF);
                         zscene.Waterboxes.Add(waterbox);
                         waterboxes++;
@@ -19045,19 +19048,17 @@ namespace SharpOcarina
                     fovOverrideFlag = true;
                     float camfov = CurrentScene.Cameras[(int)CameraSelect.Value].Fov;
                     float fov = camfov > 1000 ? camfov / 100.0f : camfov;
-                    //ViewportFOV.Value = (decimal)Clamp<float>(fov, 1.00f, 179.99f);
                     fovOverride = (float)fov;
-
-                    Camera.Pos = ConvertToCameraPosition((Vector3d)CurrentScene.Cameras[(int)CameraSelect.Value].Position);
-                    Camera.Rot.X = CurrentScene.Cameras[(int)CameraSelect.Value].XRot / 182.04444444444444444444444444444f;
-                    Camera.Rot.Y = -CurrentScene.Cameras[(int)CameraSelect.Value].YRot / 182.04444444444444444444444444444f + 180;
-                    Camera.Rot.Z = CurrentScene.Cameras[(int)CameraSelect.Value].ZRot / 182.04444444444444444444444444444f;
-                    
                 }
                 else
                 {
                     fovOverrideFlag = false;
                 }
+
+                Camera.Pos = ConvertToCameraPosition((Vector3d)CurrentScene.Cameras[(int)CameraSelect.Value].Position);
+                Camera.Rot.X = CurrentScene.Cameras[(int)CameraSelect.Value].XRot / 182.04444444444444444444444444444f;
+                Camera.Rot.Y = -CurrentScene.Cameras[(int)CameraSelect.Value].YRot / 182.04444444444444444444444444444f + 180;
+                Camera.Rot.Z = CurrentScene.Cameras[(int)CameraSelect.Value].ZRot / 182.04444444444444444444444444444f;
 
 
             }

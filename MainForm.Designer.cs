@@ -1385,7 +1385,7 @@ namespace SharpOcarina
             // 
             this.OpenSceneFromRomToolStrip.Name = "OpenSceneFromRomToolStrip";
             this.OpenSceneFromRomToolStrip.Size = new System.Drawing.Size(324, 22);
-            this.OpenSceneFromRomToolStrip.Text = "Open scene from ROM / z64rom project (beta)";
+            this.OpenSceneFromRomToolStrip.Text = "Open scene from ROM (beta)";
             this.OpenSceneFromRomToolStrip.Click += new System.EventHandler(this.OpenSceneFromRomToolStrip_Click);
             // 
             // toolStripMenuItem1

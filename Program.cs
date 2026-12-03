@@ -16,8 +16,8 @@ namespace SharpOcarina
         [DllImport("user32.dll")]
         public static extern uint MapVirtualKey(uint uCode, uint uMapType);
 
-        public static string ApplicationTitle = "SharpOcarina 1.69 (beta)";
-        public static int ApplicationVersion = 0x168;
+        public static string ApplicationTitle = "SharpOcarina 1.69";
+        public static int ApplicationVersion = 0x169;
 
         public static MainForm MF;
         public static bool QuitProgram = false;

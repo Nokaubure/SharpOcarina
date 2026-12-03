@@ -883,11 +883,8 @@ namespace SharpOcarina
                     int tileS = Group.TileS;
                     int tileT = Group.TileT;
 
-                    if ((targetmat.map_Kd != null && targetmat.map_Kd.ToLower().Contains("#clampx")) || (targetmat.tags != null && targetmat.tags.ToLower().Contains("#clampx"))) tileS = 2;
-                    else if ((targetmat.map_Kd != null && targetmat.map_Kd.ToLower().Contains("#mirrorx")) || (targetmat.tags != null && targetmat.tags.ToLower().Contains("#mirrorx"))) tileS = 1;
-
-                    if ((targetmat.map_Kd != null && targetmat.map_Kd.ToLower().Contains("#clampy")) || (targetmat.tags != null && targetmat.tags.ToLower().Contains("#clampy"))) tileT = 2;
-                    else if ((targetmat.map_Kd != null && targetmat.map_Kd.ToLower().Contains("#mirrory")) || (targetmat.tags != null && targetmat.tags.ToLower().Contains("#mirrory"))) tileT = 1;
+                    tileS = targetmat.GetTileMode("x", Group.TileS);
+                    tileT = targetmat.GetTileMode("y", Group.TileT);
 
                     int prevbank = Bank;
                     uint prevoffset = ThisTexture.TexOffset;
@@ -922,11 +919,8 @@ namespace SharpOcarina
 
                         if (mat != null)
                         {
-                            if ((mat.map_Kd != null && mat.map_Kd.ToLower().Contains("#clampx")) || (mat.tags != null && mat.tags.ToLower().Contains("#clampx"))) tileS = 2;
-                            else if ((mat.map_Kd != null && mat.map_Kd.ToLower().Contains("#mirrorx")) || (mat.tags != null && mat.tags.ToLower().Contains("#mirrorx"))) tileS = 1;
-
-                            if ((mat.map_Kd != null && mat.map_Kd.ToLower().Contains("#clampy")) || (mat.tags != null && mat.tags.ToLower().Contains("#clampy"))) tileT = 2;
-                            else if ((mat.map_Kd != null && mat.map_Kd.ToLower().Contains("#mirrory")) || (mat.tags != null && mat.tags.ToLower().Contains("#mirrory"))) tileT = 1;
+                            tileS = mat.GetTileMode("x", Group.TileS);
+                            tileT = mat.GetTileMode("y", Group.TileT);
 
                             //TODO is using matindex correct?
                             InsertTextureLoad(ref DList, mat.Width,

@@ -1,16 +1,21 @@
 ﻿///CHANGELOG///
 
+Auto-Update breaks if going from 1.66 and below! manual download: https://github.com/Nokaubure/SharpOcarina/releases/download/v1.69/SharpOcarina1.69.zip
+
 --------------
 ---1.69
 --------------
 
 - Updated SharpOcarina plugin to 1.1.7 (update it via Help > Update Blender plugins, or manually by importing BlenderScripts\io_export_so_3.0.zip)
 	- Mass Initializing scenes imported with Fast64 is now much faster, and works with all types of scenes. It also adds #room tags automatically.
+	- Can now export camera data in the obj file. Use Extra > Auto-place option in SO to place the cameras exactly as they look in blender.
+	- Added "Extract & Copy Textures" option on export, which will automatically unpack and place textures next to the .obj file. Its extremely recommended so its ON by default.
 	- Fixed an error related to texture mirroring that showed up on console everytime blender was open
 
-- Added ability to directly save .zscene files. It has some limitations for now:
+- Added ability to directly save .zscene files (Beta). It has several limitations for now:
     - Unreferenced assets are removed (dynamic textures and a few cutscenes)
 	- Can't edit ROMs directly, its made specifically for z64rom and other project tools such as zzrtl
+	- Discards the original Scene ID, Scene Func ID, restriction flags
 
 - Actor rendering now displays the model joints correctly. Several incorrect renders like poes and moblins have been fixed too.
 
@@ -22,7 +27,7 @@
 
 - Added #Waterbox tag. Use this on a mesh group and then click Auto-place option in Extra tab to automatically add a waterbox that covers the entire group
 
-- [Test] camera autoadd
+- Added a way to place cameras from blender. This is especially useful for prerendered scenes. Check SO plugin 1.1.7 for more info. (credits to Dragorn421 for the camera conversion formula)
 
 - Automatic blender plugin installer now deletes 2.79 SO plugins from the target folder path
 
@@ -34,11 +39,17 @@
 
 - Fixed some pathing issues when opening SharpOcarina in unconventional ways
 
+- Fixed an issue where separated clamp/mirror options on multitextures weren't working at all
+
+- Fixed an issue where imported waterboxes from zscene files always had their room, environment and camera properties set to 0 
+
+- Fixed an issue where creating a new scene or opening one while previewing a camera would crash SO
+
+- Fixed an issue where it wasn't possible to preview cameras that don't use the FOV field
+
 --------------
 ---1.68
 --------------
-
-Auto-Update breaks if going from 1.66! manual download: https://github.com/Nokaubure/SharpOcarina/releases/download/v1.68/SharpOcarina1.68.zip
 
 - Updated SharpOcarina plugin to 1.1.6 (update it via Help > Update Blender plugins, or manually by importing BlenderScripts\io_export_so_3.0.zip)
 	- Fixed an issue where UV coords would warp back to the middle at half the distance of what the N64 actually allows.
@@ -95,8 +106,6 @@ Auto-Update breaks if going from 1.66! manual download: https://github.com/Nokau
 --------------
 ---1.67 to 1.67.1
 --------------
-
-Auto-Update breaks if going from 1.66! manual download: https://github.com/Nokaubure/SharpOcarina/releases/download/v1.67/SharpOcarina1.67.zip
 
 - You can now preview multiple cutscene camera commands in a row with play all
   - Cameras will behave very close to ingame: a previewed camera never plays again, when 2 cameras overlap the one that is lower in the list takes priority, etc

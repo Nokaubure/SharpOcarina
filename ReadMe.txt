@@ -41,7 +41,7 @@ Credits & Thanks
 
  Thanks to Denofilions for the autoupdater server
 
- Thanks to Dragorn421 for the updated io_import script
+ Thanks to Dragorn421 for the updated io_import script and camera conversion formula
 
  Thanks to Rankaisija and Skawo for making update 1.40+ possible
 

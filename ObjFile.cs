@@ -248,6 +248,16 @@ namespace SharpOcarina
                 get { return (map_Kd == null ? "None" : map_Kd.Contains(Path.DirectorySeparatorChar) ? map_Kd.Substring(map_Kd.LastIndexOf(Path.DirectorySeparatorChar) +1) : map_Kd); }
             }
 
+            public int GetTileMode(string axis, int defaultMode)
+            {
+                string textureTags = ((map_Kd ?? "") + " " + (tags ?? "")).ToLowerInvariant();
+
+                if (textureTags.Contains("#wrap" + axis)) return 0;
+                if (textureTags.Contains("#clamp" + axis)) return 2;
+                if (textureTags.Contains("#mirror" + axis)) return 1;
+                return defaultMode;
+            }
+
             public Material Clone()
             {
                 Material clone = (Material)this.MemberwiseClone();
@@ -504,8 +514,19 @@ namespace SharpOcarina
                             bool vertical = Math.Abs(Math.Cos(cameraY)) < 0.000001;
                             double cameraX = vertical ? Math.Atan2(-forward.Y, up.Y) : Math.Atan2(up.Z, forward.Z);
                             double cameraZ = vertical ? 0 : Math.Atan2(right.Y, right.X);
+
+                            // upright pitch stuff
+                            if (Math.Abs(cameraX) > Math.PI / 2)
+                            {
+                                cameraX += cameraX > 0 ? -Math.PI : Math.PI;
+                                cameraY = cameraY >= 0 ? Math.PI - cameraY : -Math.PI - cameraY;
+                                cameraZ += cameraZ > 0 ? -Math.PI : Math.PI;
+                            }
                             double angleScale = 32768.0 / Math.PI;
-                            short fov = (short)Math.Round(2 * Math.Atan(3.0 / 4.0 * Math.Tan(horizontalFov / 2)) * 180 / Math.PI);
+                            double verticalFov = 2 * Math.Atan(3.0 / 4.0 * Math.Tan(horizontalFov / 2)) * 180 / Math.PI;
+                            // fov above 1000 is divided by 100
+                            short fovHundredths = (short)Math.Round(verticalFov * 100);
+                            short fov = fovHundredths > 1000 ? fovHundredths : (short)Math.Round(verticalFov);
                             _AddCameras.Add(new ZCamera((short)x, (short)z, (short)-y,
                                 unchecked((short)(int)(cameraX * angleScale)),
                                 unchecked((short)(int)(cameraY * angleScale)),
@@ -1531,18 +1552,13 @@ namespace SharpOcarina
                         GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)All.Repeat);
                         GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)All.Repeat);
 
-                        if (TrueGroups[i].TileS != 0 || TrueGroups[i].TileT != 0)
-                        {
-                            if (TrueGroups[i].TileS == 1)
-                                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)All.MirroredRepeatArb);
-                            else if (TrueGroups[i].TileS == 2)
-                                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)All.ClampToEdge);
+                        int tileS = Mat.GetTileMode("x", TrueGroups[i].TileS);
+                        int tileT = Mat.GetTileMode("y", TrueGroups[i].TileT);
 
-                            if (TrueGroups[i].TileT == 1)
-                                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)All.MirroredRepeatArb);
-                            else if (TrueGroups[i].TileT == 2)
-                                GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)All.ClampToEdge);
-                        }
+                        GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS,
+                            (int)(tileS == 2 ? All.ClampToEdge : tileS == 1 ? All.MirroredRepeatArb : All.Repeat));
+                        GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT,
+                            (int)(tileT == 2 ? All.ClampToEdge : tileT == 1 ? All.MirroredRepeatArb : All.Repeat));
 
                     }
 
