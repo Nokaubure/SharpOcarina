@@ -353,6 +353,7 @@ namespace SharpOcarina
         private List<Material> _Mats = new List<Material>();
         private List<Material> _AdditionalTextures = new List<Material>();
         private List<List<int>> _Islands = new List<List<int>>();
+        private List<ZCamera> _AddCameras = new List<ZCamera>();
 
         public List<Group> Groups
         {
@@ -388,6 +389,11 @@ namespace SharpOcarina
         public List<Material> AdditionalTextures
         {
             get { return _AdditionalTextures; }
+        }
+
+        public List<ZCamera> AddCameras
+        {
+            get { return _AddCameras; }
         }
 
         #endregion
@@ -474,11 +480,42 @@ namespace SharpOcarina
                 {
                     case "#":
                         /* Comment */
+                        //Add Cameras (SO plugin 1.1.7 feature)
+                        if (Line.Contains("Camera") && Line.Contains("|"))
+                        {
+                            double x = double.Parse(Tokenized[3], CultureInfo.InvariantCulture);
+                            double y = double.Parse(Tokenized[4], CultureInfo.InvariantCulture);
+                            double z = double.Parse(Tokenized[5], CultureInfo.InvariantCulture);
+                            double rotX = double.Parse(Tokenized[6], CultureInfo.InvariantCulture);
+                            double rotY = double.Parse(Tokenized[7], CultureInfo.InvariantCulture);
+                            double rotZ = double.Parse(Tokenized[8], CultureInfo.InvariantCulture);
+                            double horizontalFov = double.Parse(Tokenized[9], CultureInfo.InvariantCulture);
+
+                            // map blender's camera forward and up vectors from xyz to xz-y
+                            double sx = Math.Sin(rotX), cx = Math.Cos(rotX);
+                            double sy = Math.Sin(rotY), cy = Math.Cos(rotY);
+                            double sz = Math.Sin(rotZ), cz = Math.Cos(rotZ);
+                            Vector3d forward = new Vector3d(-cx * sy * cz - sx * sz, -cx * cy, cx * sy * sz - sx * cz);
+                            Vector3d up = new Vector3d(sx * sy * cz - cx * sz, sx * cy, -sx * sy * sz - cx * cz);
+                            Vector3d right = Vector3d.Cross(up, forward);
+
+                            // recover the z-y-x euler angles used by the camera renderer
+                            double cameraY = Math.Asin(Math.Max(-1, Math.Min(1, -right.Z)));
+                            bool vertical = Math.Abs(Math.Cos(cameraY)) < 0.000001;
+                            double cameraX = vertical ? Math.Atan2(-forward.Y, up.Y) : Math.Atan2(up.Z, forward.Z);
+                            double cameraZ = vertical ? 0 : Math.Atan2(right.Y, right.X);
+                            double angleScale = 32768.0 / Math.PI;
+                            short fov = (short)Math.Round(2 * Math.Atan(3.0 / 4.0 * Math.Tan(horizontalFov / 2)) * 180 / Math.PI);
+                            _AddCameras.Add(new ZCamera((short)x, (short)z, (short)-y,
+                                unchecked((short)(int)(cameraX * angleScale)),
+                                unchecked((short)(int)(cameraY * angleScale)),
+                                unchecked((short)(int)(cameraZ * angleScale)), 0x19, fov, 0xFFFF, 0xFFFF));
+                        }
                         break;
 
                     case "g":
                         /* Group */
-                        if (GroupIsOpen == true && NewGroup.Triangles.Count > 0)
+                            if (GroupIsOpen == true && NewGroup.Triangles.Count > 0)
                             AddGroup(NewGroup);
 
                         GroupIsOpen = true;
@@ -1427,7 +1464,7 @@ namespace SharpOcarina
                         {
                             if (!File.Exists(Path.GetDirectoryName(LoadPath) + "\\" + Path.GetFileNameWithoutExtension(LoadPath) + ".png"))
                             {
-                                String pdetail = @"/c ndec\tga2png.exe -i " + "\"" + LoadPath + "\"" + " -o " + "\"" + Path.GetDirectoryName(LoadPath) + "\\\"";
+                                String pdetail = "/c \"\"" + Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"ndec\tga2png.exe") + "\" -i " + "\"" + LoadPath + "\"" + " -o " + "\"" + Path.GetDirectoryName(LoadPath) + "\\\"" + "\"";
                                // DebugConsole.WriteLine(Path.GetDirectoryName(LoadPath) + Path.GetFileNameWithoutExtension(LoadPath) + ".png");
                                 ProcessStartInfo pcmd = new ProcessStartInfo("cmd.exe");
                                 pcmd.Arguments = pdetail;

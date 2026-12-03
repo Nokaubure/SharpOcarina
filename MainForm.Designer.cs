@@ -1378,14 +1378,14 @@ namespace SharpOcarina
             // 
             this.openZmapToolstrip.Name = "openZmapToolstrip";
             this.openZmapToolstrip.Size = new System.Drawing.Size(324, 22);
-            this.openZmapToolstrip.Text = "Open .zscene";
+            this.openZmapToolstrip.Text = "Open .zscene (beta)";
             this.openZmapToolstrip.Click += new System.EventHandler(this.openZmapToolstrip_Click);
             // 
             // OpenSceneFromRomToolStrip
             // 
             this.OpenSceneFromRomToolStrip.Name = "OpenSceneFromRomToolStrip";
             this.OpenSceneFromRomToolStrip.Size = new System.Drawing.Size(324, 22);
-            this.OpenSceneFromRomToolStrip.Text = "Open scene from ROM / z64rom project";
+            this.OpenSceneFromRomToolStrip.Text = "Open scene from ROM / z64rom project (beta)";
             this.OpenSceneFromRomToolStrip.Click += new System.EventHandler(this.OpenSceneFromRomToolStrip_Click);
             // 
             // toolStripMenuItem1
@@ -2221,7 +2221,7 @@ namespace SharpOcarina
             // 
             this.autoplaceDoorsToolStripMenuItem.Name = "autoplaceDoorsToolStripMenuItem";
             this.autoplaceDoorsToolStripMenuItem.Size = new System.Drawing.Size(450, 22);
-            this.autoplaceDoorsToolStripMenuItem.Text = "Auto-place transition actors";
+            this.autoplaceDoorsToolStripMenuItem.Text = "Auto-place transition actors / cameras / waterboxes";
             this.autoplaceDoorsToolStripMenuItem.Click += new System.EventHandler(this.autoplaceDoorsToolStripMenuItem_Click);
             // 
             // clearAllGroupSettingsToolStripMenuItem
@@ -9263,18 +9263,21 @@ namespace SharpOcarina
             // StickToZplus
             // 
             this.StickToZplus.Name = "StickToZplus";
-            this.StickToZplus.Size = new System.Drawing.Size(185, 22);
+            this.StickToZplus.Size = new System.Drawing.Size(291, 22);
             this.StickToZplus.Text = "Stick Z to positive wall";
             this.StickToZplus.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // StickToZminus
             // 
             this.StickToZminus.Name = "StickToZminus";
-            this.StickToZminus.Size = new System.Drawing.Size(185, 22);
+            this.StickToZminus.Size = new System.Drawing.Size(291, 22);
             this.StickToZminus.Text = "Stick Z to negative wall";
             this.StickToZminus.Click += new System.EventHandler(this.PathwayStickToWall);
+            // 
+            // StickToXYZViewportZ
+            // 
             this.StickToXYZViewportZ.Name = "StickToXYZViewportZ";
-            this.StickToXYZViewportZ.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportZ.Size = new System.Drawing.Size(291, 22);
             this.StickToXYZViewportZ.Text = "Stick XYZ to collision (viewport direction)";
             this.StickToXYZViewportZ.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
@@ -9311,18 +9314,21 @@ namespace SharpOcarina
             // StickToYplus
             // 
             this.StickToYplus.Name = "StickToYplus";
-            this.StickToYplus.Size = new System.Drawing.Size(155, 22);
+            this.StickToYplus.Size = new System.Drawing.Size(291, 22);
             this.StickToYplus.Text = "Stick Y to ceiling";
             this.StickToYplus.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // StickToYminus
             // 
             this.StickToYminus.Name = "StickToYminus";
-            this.StickToYminus.Size = new System.Drawing.Size(155, 22);
+            this.StickToYminus.Size = new System.Drawing.Size(291, 22);
             this.StickToYminus.Text = "Stick Y to ground";
             this.StickToYminus.Click += new System.EventHandler(this.PathwayStickToWall);
+            // 
+            // StickToXYZViewportY
+            // 
             this.StickToXYZViewportY.Name = "StickToXYZViewportY";
-            this.StickToXYZViewportY.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportY.Size = new System.Drawing.Size(291, 22);
             this.StickToXYZViewportY.Text = "Stick XYZ to collision (viewport direction)";
             this.StickToXYZViewportY.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
@@ -9359,18 +9365,21 @@ namespace SharpOcarina
             // StickToXplus
             // 
             this.StickToXplus.Name = "StickToXplus";
-            this.StickToXplus.Size = new System.Drawing.Size(185, 22);
+            this.StickToXplus.Size = new System.Drawing.Size(291, 22);
             this.StickToXplus.Text = "Stick X to positive wall";
             this.StickToXplus.Click += new System.EventHandler(this.PathwayStickToWall);
             // 
             // StickToXminus
             // 
             this.StickToXminus.Name = "StickToXminus";
-            this.StickToXminus.Size = new System.Drawing.Size(185, 22);
+            this.StickToXminus.Size = new System.Drawing.Size(291, 22);
             this.StickToXminus.Text = "Stick X to negative wall";
             this.StickToXminus.Click += new System.EventHandler(this.PathwayStickToWall);
+            // 
+            // StickToXYZViewportX
+            // 
             this.StickToXYZViewportX.Name = "StickToXYZViewportX";
-            this.StickToXYZViewportX.Size = new System.Drawing.Size(306, 22);
+            this.StickToXYZViewportX.Size = new System.Drawing.Size(291, 22);
             this.StickToXYZViewportX.Text = "Stick XYZ to collision (viewport direction)";
             this.StickToXYZViewportX.Click += new System.EventHandler(this.PathwayStickToWall);
             // 

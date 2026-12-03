@@ -6,26 +6,33 @@
 
 - Updated SharpOcarina plugin to 1.1.7 (update it via Help > Update Blender plugins, or manually by importing BlenderScripts\io_export_so_3.0.zip)
 	- Mass Initializing scenes imported with Fast64 is now much faster, and works with all types of scenes. It also adds #room tags automatically.
-	- [TODO] Issue with texture mirroring
-	- [TODO] Issue with duplicated class
+	- Fixed an error related to texture mirroring that showed up on console everytime blender was open
 
 - Added ability to directly save .zscene files. It has some limitations for now:
-    - Unreferenced assets are discarded
+    - Unreferenced assets are removed (dynamic textures and a few cutscenes)
 	- Can't edit ROMs directly, its made specifically for z64rom and other project tools such as zzrtl
 
 - Actor rendering now displays the model joints correctly. Several incorrect renders like poes and moblins have been fixed too.
 
-- [TODO] Auto render mode
+- Opening a scene xml or adding multiple rooms now automatically sets n64 render mode (can be disabled via AutoN64RenderMode in settings.xml)
 
 - Added "RotX" and "RotZ" properties on actor rendering, which do the same as RotY but for X and Z axis
 
 - Added "Stick XYZ to collision forwards (yellow axis)", "Stick XYZ to collision backwards (green axis)" and "Stick XYZ to collision (viewport direction)" in the cogwheel icons of actor positions and pathway points
+
+- Added #Waterbox tag. Use this on a mesh group and then click Auto-place option in Extra tab to automatically add a waterbox that covers the entire group
+
+- [Test] camera autoadd
+
+- Automatic blender plugin installer now deletes 2.79 SO plugins from the target folder path
 
 - Fixed an issue where files would fail to be located when loading xmls. The fix ensures retrocompatibility with old scenes too
 
 - Fixed an issue where segmented offsets in the collision of actor.toml files would display an error message and kill the rendering
 
 - Fixed an issue where stick to collision functions (such as holding Z) would not care about the scale and rotation of dynapoly actors
+
+- Fixed some pathing issues when opening SharpOcarina in unconventional ways
 
 --------------
 ---1.68

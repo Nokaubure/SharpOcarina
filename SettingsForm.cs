@@ -55,7 +55,7 @@ namespace SharpOcarina
 
         public void SaveSettings()
         {
-            IO.Export<Settings>(EditedSettings, "Settings.xml");
+            IO.Export<Settings>(EditedSettings, System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Settings.xml"));
         }
 
         public Control GetControl(Control Parent, string Name)

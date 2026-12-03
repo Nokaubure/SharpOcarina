@@ -23,9 +23,9 @@ namespace RedCell.Diagnostics.Update
         /// <summary>
         /// The default configuration file
         /// </summary>
-        public static string DefaultConfigFile = "XML/update.xml";
+        public static string DefaultConfigFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"XML/update.xml");
 
-        public const string WorkPath = "work";
+        public static readonly string WorkPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "work");
         #endregion
 
         #region Fields
@@ -234,15 +234,12 @@ namespace RedCell.Diagnostics.Update
             File.Move(me, bak);
             File.Copy(bak, me);
 
-            // Write out the new manifest.
-            _remoteConfig.Write(Path.Combine(WorkPath, _localConfigFile.Name));
-
             // Copy everything.
             var directory = new DirectoryInfo(WorkPath);
             var files = directory.GetFiles("*.*", SearchOption.AllDirectories);
             foreach (FileInfo file in files)
             {
-                string destination = file.FullName.Replace(directory.FullName+@"\", "");
+                string destination = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, file.FullName.Substring(directory.FullName.Length + 1));
                 Log.Write("installing file '{0}'.", destination);
                 Directory.CreateDirectory(new FileInfo(destination).DirectoryName);
                 try
@@ -255,6 +252,10 @@ namespace RedCell.Diagnostics.Update
                 }
 
             }
+
+            // save the manifest where startup reads it
+            Directory.CreateDirectory(_localConfigFile.DirectoryName);
+            _remoteConfig.Write(_localConfigFile.FullName);
 
             // Clean up.
             Log.Write("Deleting work directory.");
@@ -271,7 +272,7 @@ namespace RedCell.Diagnostics.Update
             thisprocess.Dispose();
 
             //open changelog
-            System.Diagnostics.Process.Start("ChangeLog.txt");
+            System.Diagnostics.Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ChangeLog.txt"));
         }
         #endregion
     }

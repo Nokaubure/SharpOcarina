@@ -346,9 +346,9 @@ namespace SharpOcarina
             }
 #endif
 
-            if (File.Exists("Settings.xml"))
+            if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Settings.xml")))
             {
-                settings = IO.Import<Settings>("Settings.xml");
+                settings = IO.Import<Settings>(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Settings.xml"));
             }
 
             this.SetStyle(ControlStyles.DoubleBuffer, true);
@@ -7759,7 +7759,7 @@ namespace SharpOcarina
             if (settings.firsttime)
             {
                 settings.firsttime = false;
-                IO.Export<Settings>(settings, "Settings.xml");
+                IO.Export<Settings>(settings, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Settings.xml"));
                 ShowControls(true);
             }
 
@@ -8745,17 +8745,23 @@ namespace SharpOcarina
 
             if (CurrentScene.PregeneratedMesh)
             {
-                SimulateN64Gfx = true;
-
-                SimulateN64CheckBox.Checked = true;
+                SetN64RenderMode(true);
 
                 CurrentScene.ConvertPreview(settings.ConsecutiveRoomInject, settings.ForceRGBATextures);
 
             }
-            else if (SimulateN64Gfx)
+            if (settings.AutoN64RenderMode) SetN64RenderMode(true);
+            
+            if (SimulateN64Gfx)
             {
                 CurrentScene.ConvertPreview(settings.ConsecutiveRoomInject, settings.ForceRGBATextures);
             }
+        }
+
+        private void SetN64RenderMode(bool state)
+        {
+            SimulateN64Gfx = state;
+            SimulateN64CheckBox.Checked = state;
         }
 
         private string FindRealPath(string path, string fullpath)
@@ -11309,6 +11315,7 @@ namespace SharpOcarina
         private void DefaultEnvironmentMenuItem_Click(object sender, EventArgs e)
         {
             SetDefaultEnvironments();
+            UpdateForm();
         }
 
         private void HWWindMenuItem_Click(object sender, EventArgs e)
@@ -12280,7 +12287,7 @@ namespace SharpOcarina
 
         private void saveOptionsToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            IO.Export<Settings>(settings, "Settings.xml");
+            IO.Export<Settings>(settings, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Settings.xml"));
         }
 
         private void cutsceneTableEditorToolStripMenuItem_Click(object sender, EventArgs e)
@@ -12643,7 +12650,9 @@ namespace SharpOcarina
 
             AddRoomsAdditionalTextures();
 
-            if (SimulateN64Gfx == true && CurrentScene.ColModel != null)
+            if (settings.AutoN64RenderMode && CurrentScene.ColModel != null) SetN64RenderMode(true);
+
+            if (SimulateN64Gfx && CurrentScene.ColModel != null)
                 CurrentScene.ConvertPreview(settings.ConsecutiveRoomInject, settings.ForceRGBATextures);
         }
 
@@ -13143,18 +13152,24 @@ namespace SharpOcarina
 
         private void autoplaceDoorsToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            AutoPlace(true);
+        }
+
+        private void AutoPlace(bool message)
+        {
+            // transition actors
             int doorcount = 0;
 
             if (CurrentScene.Scale != 1.00f)
             {
-                if (MessageBox.Show("Your scene's scale is set to " + CurrentScene.Scale + ", this feature only works fine when scale is set to 1.00, you should scale your model in Blender and set the scale to 1.00 in SharpOcarina. Continue anyways?", "WARNING",
+                if (MessageBox.Show("Your scene's scale is set to " + CurrentScene.Scale + ", auto-place only works fine when scale is set to 1.00, you should scale your model in Blender and set the scale to 1.00 in SharpOcarina. Continue anyways?", "WARNING",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) != DialogResult.Yes)
                 {
                     return;
                 }
             }
 
-            StoreUndo(_Transition_);
+           
             foreach (ObjFile.Group group in CurrentScene.ColModel.Groups)
             {
                 string name = group.Name.ToLower().Replace("TAG_", "#");
@@ -13198,8 +13213,6 @@ namespace SharpOcarina
                             ObjFile.Normal normal = ObjFile.GenerateNormal(CurrentScene.ColModel.Vertices[tri.VertIndex[0]], CurrentScene.ColModel.Vertices[tri.VertIndex[1]], CurrentScene.ColModel.Vertices[tri.VertIndex[2]]);
 
                             double RotY = (Math.Atan2(normal.X, normal.Z));
-
-                            //DebugConsole.WriteLine("Rot Y rad: (" + doorcount + ")" + RotYRad);
                             Vector3d truepos;
 
                             float dist;
@@ -13240,6 +13253,8 @@ namespace SharpOcarina
                                 }
                             }
 
+                            if (doorcount == 0) StoreUndo(_Transition_);
+
                             if (name.Contains("#door")) CurrentScene.Transitions.Add(new ZActor(roomid[0], 0xFF, roomid[1], 0xFF, 0x002E, (short)newpos.X, (short)newpos.Y, (short)newpos.Z, (short)((Math.Atan2(normal.X, normal.Z) * 180 / Math.PI) * 182.04444444444444444444444444444f), 0));
                             else if (name.Contains("#blackplane")) CurrentScene.Transitions.Add(new ZActor(roomid[0], 0xFF, roomid[1], 0xFF, 0x0023, (short)newpos.X, (short)newpos.Y, (short)newpos.Z, (short)((Math.Atan2(normal.X, normal.Z) * 180 / Math.PI) * 182.04444444444444444444444444444f), 0));
 
@@ -13252,10 +13267,62 @@ namespace SharpOcarina
 
             }
 
-            if (doorcount == 0) MessageBox.Show("No doors has been added, are you using the #Door tag in your collision file? (or you pressed this option 2 times)", "Message", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-            else MessageBox.Show("Doors added: " + doorcount + "!", "Message", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+            //waterboxes
 
+            int waterboxcount = 0;
+            foreach (ZRoom room in CurrentScene.Rooms)
+            {
+                foreach (ObjFile.Group group in room.TrueGroups.Where(group => group.Name.ToLowerInvariant().Replace("tag_", "#").Contains("#waterbox")))
+                {
+                    var vertices = group.Triangles.SelectMany(triangle => triangle.VertIndex)
+                        .Select(index => room.ObjModel.Vertices[index]).ToList();
+                    if (vertices.Count < 3) continue;
+
+                    short xMin = Convert.ToInt16(vertices.Min(vertex => vertex.X * CurrentScene.Scale));
+                    short xMax = Convert.ToInt16(vertices.Max(vertex => vertex.X * CurrentScene.Scale));
+                    short zMin = Convert.ToInt16(vertices.Min(vertex => vertex.Z * CurrentScene.Scale));
+                    short zMax = Convert.ToInt16(vertices.Max(vertex => vertex.Z * CurrentScene.Scale));
+                    short ySurface = Convert.ToInt16(vertices.Min(vertex => vertex.Y * CurrentScene.Scale));
+                    int xSize = xMax - xMin;
+                    int zSize = zMax - zMin;
+
+                    if (CurrentScene.Waterboxes.Any(waterbox => waterbox.XPos == xMin && waterbox.YPos == ySurface &&
+                        waterbox.ZPos == zMin && waterbox.XSize == xSize && waterbox.ZSize == zSize)) continue;
+
+                    if (waterboxcount == 0) StoreUndo(_Waterbox_);
+                    CurrentScene.Waterboxes.Add(new ZWaterbox(xMin, ySurface, zMin, xSize, zSize, 1, 0, 0x3F));
+                    waterboxcount++;
+                }
+            }
+
+            //cameras
+            int cameracount = 0;
+            foreach (ZRoom room in CurrentScene.Rooms)
+            {
+                if (room.ObjModel == null) continue;
+                foreach (ZCamera camera in room.ObjModel.AddCameras)
+                {
+                    ZCamera newCamera = camera.Clone();
+                    newCamera.XPos = Convert.ToInt16(camera.XPos * CurrentScene.Scale);
+                    newCamera.YPos = Convert.ToInt16(camera.YPos * CurrentScene.Scale);
+                    newCamera.ZPos = Convert.ToInt16(camera.ZPos * CurrentScene.Scale);
+                    if (CurrentScene.Cameras.Any(existing => existing.XPos == newCamera.XPos &&
+                        existing.YPos == newCamera.YPos && existing.ZPos == newCamera.ZPos)) continue;
+
+                    if (cameracount == 0) StoreUndo(_Camera_);
+                    CurrentScene.Cameras.Add(newCamera);
+                    cameracount++;
+                }
+            }
+            UpdateCameraEdit();
+
+            if (message)
+            {
+                MessageBox.Show("Doors added: " + doorcount + "!\nWaterboxes added: " + waterboxcount + "!\nCameras added: " + cameracount + "!\nUsage:\n#Door or #BlackPlane in your collision groups to auto-plsvr transition actors\n#Waterbox in your room models to auto-place waterboxes",
+                    "Message", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+            }
             transitionEditControl.UpdateActorEdit();
+            UpdateWaterboxEdit();
             UpdateForm();
         }
 
@@ -14398,7 +14465,7 @@ namespace SharpOcarina
                 {
                     if (!File.Exists(Path.GetDirectoryName(filename) + "\\" + Path.GetFileNameWithoutExtension(filename) + ".png"))
                     {
-                        String pdetail = @"/c ndec\tga2png.exe -i " + "\"" + filename + "\"" + " -o " + "\"" + Path.GetDirectoryName(filename) + "\\\"";
+                        String pdetail = "/c \"\"" + Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"ndec\tga2png.exe") + "\" -i " + "\"" + filename + "\"" + " -o " + "\"" + Path.GetDirectoryName(filename) + "\\\"" + "\"";
                         // DebugConsole.WriteLine(Path.GetDirectoryName(LoadPath) + Path.GetFileNameWithoutExtension(LoadPath) + ".png");
                         ProcessStartInfo pcmd = new ProcessStartInfo("cmd.exe");
                         pcmd.Arguments = pdetail;
@@ -14434,13 +14501,14 @@ namespace SharpOcarina
 
                         IMG.SelectActiveFrame(FrameDimension.Time, i);
 
-                        string framefilename = "Import\\" + Path.GetFileNameWithoutExtension(filename) + "#Frame" + i + ".png";
+                        string framefilename = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Import", Path.GetFileNameWithoutExtension(filename) + "#Frame" + i + ".png");
 
                         if (File.Exists(framefilename))
                             File.Delete(framefilename);
 
                         frames[i] = ((Image)IMG.Clone());
 
+                        Directory.CreateDirectory(Path.GetDirectoryName(framefilename));
                         frames[i].Save(framefilename);
 
                         mat.TexImage = new Bitmap(Bitmap.FromFile(framefilename));
@@ -15606,7 +15674,7 @@ namespace SharpOcarina
                         MessageBox.Show("File is in use... try again", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     else
                     {
-                        String pdetail = @"/k ndec\z64decompress.exe " + "\"" + openFileDialog1.FileName + "\" " + "\"" + saveFileDialog1.FileName + "\"";
+                        String pdetail = "/k \"\"" + Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"ndec\z64decompress.exe") + "\" " + "\"" + openFileDialog1.FileName + "\" " + "\"" + saveFileDialog1.FileName + "\"" + "\"";
                         ProcessStartInfo pcmd = new ProcessStartInfo("cmd.exe");
                         pcmd.Arguments = pdetail;
                         Process cmd = Process.Start(pcmd);
@@ -15616,7 +15684,7 @@ namespace SharpOcarina
                         {
                             MessageBox.Show("z64decompress failed, trying with ndec...", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                            pdetail = @"/k ndec\ndec.exe " + "\"" + openFileDialog1.FileName + "\" " + "\"" + saveFileDialog1.FileName + "\"";
+                            pdetail = "/k \"\"" + Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"ndec\ndec.exe") + "\" " + "\"" + openFileDialog1.FileName + "\" " + "\"" + saveFileDialog1.FileName + "\"" + "\"";
                             pcmd = new ProcessStartInfo("cmd.exe");
                             pcmd.Arguments = pdetail;
                             cmd = Process.Start(pcmd);
@@ -18344,7 +18412,8 @@ namespace SharpOcarina
                             if (objfile != null)
                             {
 
-                                string colfilename = objfile.ConvertToObject("Import/Collision_" + DateTime.Now.Ticks.ToString());
+                                Directory.CreateDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Import"));
+                                string colfilename = objfile.ConvertToObject(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Import", "Collision_" + DateTime.Now.Ticks.ToString()));
                                 returnScene.ColModel = new ObjFile(colfilename, true);
 
                                 CollisionTextbox.Text = saveFileDialog1.FileName;
@@ -18797,7 +18866,8 @@ namespace SharpOcarina
                                         if (endofimage != 0)
                                         {
                                             List<byte> imagedata = data.GetRange(imageoffset, endofimage - imageoffset);
-                                            string filename = "Import/Background0_" + DateTime.Now.Ticks.ToString() + ".jpeg";
+                                            string filename = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Import", "Background0_" + DateTime.Now.Ticks.ToString() + ".jpeg");
+                                            Directory.CreateDirectory(Path.GetDirectoryName(filename));
                                             File.Create(filename).Close();
                                             File.WriteAllBytes(filename, imagedata.ToArray());
 
@@ -18851,7 +18921,8 @@ namespace SharpOcarina
                                             if (endofimage != 0)
                                             {
                                                 List<byte> imagedata = data.GetRange(imageoffset, endofimage - imageoffset);
-                                                string filename = "Import/Background" + b + "_" + DateTime.Now.Ticks.ToString() + ".jpeg";
+                                                string filename = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Import", "Background" + b + "_" + DateTime.Now.Ticks.ToString() + ".jpeg");
+                                                Directory.CreateDirectory(Path.GetDirectoryName(filename));
                                                 File.Create(filename).Close();
                                                 File.WriteAllBytes(filename, imagedata.ToArray());
 
@@ -18922,9 +18993,8 @@ namespace SharpOcarina
                 ToggleSceneCameraView(true);
             }
 
-            SimulateN64Gfx = true;
 
-            SimulateN64CheckBox.Checked = true;
+            SetN64RenderMode(true);
 
             CurrentScene.ConvertPreview(settings.ConsecutiveRoomInject, settings.ForceRGBATextures);
         }
@@ -20801,7 +20871,7 @@ namespace SharpOcarina
                                     pleasewait2.ShowDialog();
                                 }
                                 File.Move(baserompath, baserompath + "tmp");
-                                String pdetail2 = @"/c ndec\beat.exe -apply -p " + "\"" + patchpath + "\"" + " -o " + "\"" + baserompath + "\" \"" + baserompath + "tmp" + "\"";
+                                String pdetail2 = "/c \"\"" + Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"ndec\beat.exe") + "\" -apply -p " + "\"" + patchpath + "\"" + " -o " + "\"" + baserompath + "\" \"" + baserompath + "tmp" + "\"" + "\"";
                                
                                 ProcessStartInfo pcmd2 = new ProcessStartInfo("cmd.exe");
                                 pcmd2.Arguments = pdetail2;
@@ -22658,9 +22728,19 @@ namespace SharpOcarina
                     if (blenderversion.path == "") return;
 
                     string BlenderAddonPath = blenderversion.path + "/scripts/addons/";
-                    string[] Plugins = { Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"BlenderScripts/io_export_objex2.zip"),
-                   
+                    string[] Plugins = { 
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"BlenderScripts/io_export_objex2.zip"),
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"BlenderScripts/io_export_so_3.0.zip")};
+
+                    //delete old SO import plugin
+                    if (File.Exists(Path.Combine(BlenderAddonPath, "export_obj_so.py")))
+                    {
+                        File.Delete(Path.Combine(BlenderAddonPath, "export_obj_so.py"));
+                    }
+                    if (Directory.Exists(Path.Combine(BlenderAddonPath, "io_scene_obj_so/")))
+                    {
+                        Directory.Delete(Path.Combine(BlenderAddonPath, "io_scene_obj_so/"),true);
+                    }
 
                     foreach (string Plugin in Plugins)
                     {
@@ -24132,6 +24212,7 @@ namespace SharpOcarina
         public bool RenderFog = true;
         public bool IngameRenderDistance = false;
         public bool ChangeTabOnSelect = false;
+        public bool AutoN64RenderMode = true;
     }
 
     public class UndoRedo
