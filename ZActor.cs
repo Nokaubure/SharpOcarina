@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,7 +6,7 @@ using System.Xml.Serialization;
 
 namespace SharpOcarina
 {
-    public class ZActor
+    public partial class ZActor
     {
         [XmlIgnore]
         public bool IsTransition = false;
@@ -25,10 +25,27 @@ namespace SharpOcarina
         [XmlIgnore]
         private ZActor _Linked;
 
+        public List<byte> ExtraData = new List<byte>();
+
+        public void ResizeExtraData(IEnumerable<ActorProperty> properties = null)
+        {
+            ushort id = MainForm.settings.MajorasMask ? (ushort)(Number & 0x0FFF) : Number;
+            ActorInfo info;
+            int size = 0;
+            if (properties == null && MainForm.ActorCache.TryGetValue(id, out info))
+                properties = info.actorproperties;
+            if (properties != null)
+                foreach (ActorProperty property in properties)
+                    if (property.Target == "ExtraData")
+                        size = Math.Max(size, checked(property.TargetOffset + property.TargetSize));
+            if (ExtraData == null) ExtraData = new List<byte>();
+            while (ExtraData.Count < size) ExtraData.Add(0);
+        }
+
         public ushort Number
         {
             get { return _Number; }
-            set { _Number = value; }
+            set { _Number = value; ResizeExtraData(); }
         }
 
         public float XPos
@@ -137,7 +154,7 @@ namespace SharpOcarina
         public ZActor(byte frontswitchto, byte frontcamera, byte backswitchto, byte backcamera, ushort number, float xpos, float ypos, float zpos, float yrot, ushort variable)
         {
             IsTransition = true;
-            _Number = number;
+            Number = number;
             _FrontSwitchTo = frontswitchto;
             _FrontCamera = frontcamera;
             _BackSwitchTo = backswitchto;
@@ -158,7 +175,7 @@ namespace SharpOcarina
             _FrontCamera = 0xFF;
             _BackSwitchTo = 0x01;
             _BackCamera = 0xFF;
-            _Number = number;
+            Number = number;
             _XPos = xpos;
             _YPos = ypos;
             _ZPos = zpos;
@@ -176,7 +193,7 @@ namespace SharpOcarina
             _FrontCamera = 0xFF;
             _BackSwitchTo = 0x01;
             _BackCamera = 0xFF;
-            _Number = number;
+            Number = number;
             _XPos = xpos;
             _YPos = ypos;
             _ZPos = zpos;
@@ -188,11 +205,36 @@ namespace SharpOcarina
 
         public ZActor Clone()
         {
-            return (ZActor)this.MemberwiseClone();
+            ZActor clone = (ZActor)this.MemberwiseClone();
+            clone.ExtraData = new List<byte>(ExtraData);
+            return clone;
+        }
+
+        public void SetExtraDataPropertyValue(ActorProperty property, uint value)
+        {
+            ResizeExtraData();
+            if (property.TargetSize <= 2)
+            {
+                uint current = property.TargetSize == 1 ? ExtraData[property.TargetOffset] : Helpers.Read16(ExtraData, property.TargetOffset);
+                value = (current & ~(uint)property.Mask) | ((value << property.Position) & property.Mask);
+            }
+            for (int i = property.TargetSize - 1; i >= 0; i--)
+            {
+                ExtraData[property.TargetOffset + i] = (byte)value;
+                value >>= 8;
+            }
         }
 
         public int GetPropertyValue(ActorProperty property)
         {
+            if (property.Target == "ExtraData")
+            {
+                ResizeExtraData();
+                uint value = 0;
+                for (int i = 0; i < property.TargetSize; i++)
+                    value = (value << 8) | ExtraData[property.TargetOffset + i];
+                return unchecked((int)(property.TargetSize <= 2 ? (value & property.Mask) >> property.Position : value));
+            }
             if (property.Target == "Var")
             {
                 return ((Variable & property.Mask) >> property.Position);

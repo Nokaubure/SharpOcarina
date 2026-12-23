@@ -159,8 +159,6 @@ namespace SharpOcarina
             this.changeStartFrameOfCutsceneCommandsByToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.moveAllItemsOfSelectedCutsceneToolStripMenu = new System.Windows.Forms.ToolStripMenuItem();
             this.convertCurrentCutsceneTocToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.dEBUGPrintRoomActorRenderingToClipboardToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.DebugRenameStructsByXMLMenuItem3 = new System.Windows.Forms.ToolStripMenuItem();
             this.dEBUGTestToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -893,6 +891,7 @@ namespace SharpOcarina
             this.ViewportFOV = new SharpOcarina.NumericUpDownEx();
             this.CDILink = new SharpOcarina.TransparentPictureBox();
             this.SceneHeaderSelector = new SharpOcarina.NumericUpDownEx();
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3 = new System.Windows.Forms.ToolStripMenuItem();
             this.menuStrip1.SuspendLayout();
             this.tabControl1.SuspendLayout();
             this.tabGeneral.SuspendLayout();
@@ -1433,6 +1432,7 @@ namespace SharpOcarina
             this.ResetGroupSettingsReloadMenuItem,
             this.MMTextureScrolltoolStripMenuItem3,
             this.ChangeTabWhenSelectingInstancesMenuItem3,
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3,
             this.toolStripSeparator1,
             this.AutoaddGroupsMenuItem,
             this.noDummyPointsInCutsceneCamerasToolStripMenuItem,
@@ -1968,8 +1968,6 @@ namespace SharpOcarina
             this.changeStartFrameOfCutsceneCommandsByToolStripMenuItem,
             this.moveAllItemsOfSelectedCutsceneToolStripMenu,
             this.convertCurrentCutsceneTocToolStripMenuItem,
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem,
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem,
             this.dEBUGPrintRoomActorRenderingToClipboardToolStripMenuItem,
             this.DebugRenameStructsByXMLMenuItem3,
             this.dEBUGTestToolStripMenuItem});
@@ -2258,22 +2256,6 @@ namespace SharpOcarina
             this.convertCurrentCutsceneTocToolStripMenuItem.Size = new System.Drawing.Size(450, 22);
             this.convertCurrentCutsceneTocToolStripMenuItem.Text = "Convert current cutscene to C";
             this.convertCurrentCutsceneTocToolStripMenuItem.Click += new System.EventHandler(this.convertCurrentCutsceneTocToolStripMenuItem_Click);
-            // 
-            // dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem
-            // 
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem.Name = "dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem";
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem.Size = new System.Drawing.Size(450, 22);
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem.Text = "[DEBUG] Print room actors to clipboard (DunGen)";
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem.Visible = false;
-            this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem.Click += new System.EventHandler(this.dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem_Click);
-            // 
-            // dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem
-            // 
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem.Name = "dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem";
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem.Size = new System.Drawing.Size(450, 22);
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem.Text = "[DEBUG] Print environments to clipboard (DunGen)";
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem.Visible = false;
-            this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem.Click += new System.EventHandler(this.dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem_Click);
             // 
             // dEBUGPrintRoomActorRenderingToClipboardToolStripMenuItem
             // 
@@ -13524,6 +13506,16 @@ namespace SharpOcarina
             0});
             this.SceneHeaderSelector.ValueChanged += new System.EventHandler(this.SceneHeaderSelector_ValueChanged);
             // 
+            // UseCollisionAsBoundingBoxtoolStripMenuItem3
+            // 
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3.CheckOnClick = true;
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3.Name = "UseCollisionAsBoundingBoxtoolStripMenuItem3";
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3.Size = new System.Drawing.Size(327, 22);
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3.Text = "Use actor\'s collision for selection";
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3.ToolTipText = "If the actor has dynapoly collision (such as pushable box) then the actor can be " +
+    "selected by clicking on its collision";
+            this.UseCollisionAsBoundingBoxtoolStripMenuItem3.Click += new System.EventHandler(this.UseCollisionAsBoundingBoxtoolStripMenuItem3_Click);
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -14370,8 +14362,6 @@ namespace SharpOcarina
         private Label CameraUnkLabel;
         private NumericUpDownEx CameraUnk2;
         private ToolStripMenuItem RenderWaterboxesMenuItem;
-        private ToolStripMenuItem dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem;
-        private ToolStripMenuItem dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem;
         private ToolStripMenuItem dEBUGPrintRoomActorRenderingToClipboardToolStripMenuItem;
         private CheckBox GroupAlphaMask;
         private CheckBox GroupVertexNormals;
@@ -14726,6 +14716,7 @@ namespace SharpOcarina
         private ToolStripMenuItem renderFogToolStripMenuItem;
         private ToolStripMenuItem accurateRenderDistanceToolStripMenuItem;
         private ToolStripMenuItem ChangeTabWhenSelectingInstancesMenuItem3;
+        private ToolStripMenuItem UseCollisionAsBoundingBoxtoolStripMenuItem3;
     }
     }
 

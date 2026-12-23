@@ -72,6 +72,21 @@ namespace SharpOcarina
             }
         }
 
+        protected override void ValidateEditText()
+        {
+            if (Hexadecimal && Maximum > Int32.MaxValue && Minimum >= 0)
+            {
+                UserEdit = false;
+                ulong value;
+                if (UInt64.TryParse(Text, System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture, out value))
+                    base.Value = Math.Min(base.Maximum, Math.Max(base.Minimum, (decimal)value));
+                UpdateEditText();
+                return;
+            }
+            base.ValidateEditText();
+        }
+
         protected override void UpdateEditText()
         {
             if (base.Hexadecimal == true)
@@ -81,13 +96,15 @@ namespace SharpOcarina
 
                      }
                     else*/
-                base.Text = string.Format(@"{0:X" + displayDigits + "}", (Int32)base.Value);
+                base.Text = base.Value >= Int32.MinValue && base.Value <= Int32.MaxValue
+                    ? string.Format(@"{0:X" + displayDigits + "}", (Int32)base.Value)
+                    : string.Format(@"{0:X" + displayDigits + "}", (Int64)base.Value);
             else
             {
                 if (base.DecimalPlaces > 0)
                     base.Text = base.Value.ToString($"F{this.DecimalPlaces}");
                 else
-                    base.Text = string.Format(@"{0:D" + displayDigits + "}", (Int32)base.Value);
+                    base.Text = string.Format(@"{0:D" + displayDigits + "}", (Int64)base.Value);
             }
         }
 

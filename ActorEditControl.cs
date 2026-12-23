@@ -1,4 +1,4 @@
-﻿using OpenTK;
+using OpenTK;
 using OpenTK.Audio.OpenAL;
 using System;
 using System.Collections.Generic;
@@ -308,7 +308,7 @@ namespace SharpOcarina
                     ActorVariableListBox.Items.Clear();
                     List<ActorProperty> properties;
                     if (MainForm.ActorCache.ContainsKey(ActorID))
-                        properties = MainForm.ActorCache[ActorID].actorproperties;
+                        properties = new List<ActorProperty>(MainForm.ActorCache[ActorID].actorproperties);
                     else
                     {
                         
@@ -332,6 +332,9 @@ namespace SharpOcarina
                         }
                     }
 
+                    #if DEBUG
+                    HookExtraProperties(ref properties);
+                    #endif
 
                     int p = 0;
                     foreach (ActorProperty property in properties)
@@ -343,6 +346,7 @@ namespace SharpOcarina
                     if (ActorVariableListBox.Items.Count > 0 && ActorVariableListBox.Items.Count - 1 >= propertyprevindex) ActorVariableListBox.SelectedIndex = propertyprevindex;
                     cacheId = ActorID;
                 }
+                Actors[ActorComboBox.SelectedIndex].ResizeExtraData(ActorVariableListBox.Items.Cast<ActorProperty>());
                 ActorTextBox.Clear();
                 
                 if (ActorVariableListBox.Items.Count > 0)
@@ -358,10 +362,11 @@ namespace SharpOcarina
 
 
                     // SetNumericUpDownValue(ActorListBoxValue, (Actors[ActorComboBox.SelectedIndex].Variable & prop.Mask) >> prop.Position);
-                    ActorListBoxValue.Maximum = 0xFFFF;
+                    ActorListBoxValue.Minimum = 0;
+                    ActorListBoxValue.Maximum = uint.MaxValue;
 
                     int propvalue = Actors[ActorComboBox.SelectedIndex].GetPropertyValue(prop); 
-                    ActorListBoxValue.Value = propvalue;
+                    ActorListBoxValue.Value = prop.Target == "ExtraData" ? (decimal)unchecked((uint)propvalue) : propvalue;
 
                     ActorListBoxValue.Maximum = prop.Max;
                     ActorListBoxValue.Hexadecimal = !prop.Decimal;
@@ -396,7 +401,7 @@ namespace SharpOcarina
 
                         foreach (SongItem preset in PresetDropdown.Items)
                         {
-                            if (Convert.ToUInt16(preset.Value) == ActorListBoxValue.Value && (preset.Text != "Unknown"))
+                            if (Convert.ToUInt32(preset.Value) == ActorListBoxValue.Value && (preset.Text != "Unknown"))
                             {
                                 PresetDropdown.SelectedItem = preset;
                                 break;
@@ -567,6 +572,11 @@ namespace SharpOcarina
                 ActorPasteButton.Enabled = false;
             }
         }
+
+#if DEBUG
+        partial void HookExtraProperties(ref List<ActorProperty> properties);
+
+#endif
 
         public void UpdateActorEdit_Faster()
         {
@@ -754,6 +764,8 @@ namespace SharpOcarina
                     Actors.Add(new ZActor(from.Number, from.XPos, from.YPos, from.ZPos, from.XRot, from.YRot, from.ZRot, from.Variable));
             }
 
+            Actors[Actors.Count - 1].ExtraData = new List<byte>(from.ExtraData);
+
             MainForm.actorpick = IsTransitionActor ? MainForm._Transition_ : IsSpawnActor ? MainForm._Spawn_ : MainForm._Actor_;
 
             UpdateActorEdit(true);
@@ -920,17 +932,19 @@ namespace SharpOcarina
         {
                if (ActorVariableListBox.Items.Count > 0)
                {
-                    ActorProperty_SetValue((ushort)(ActorListBoxValue.Value));
+                    ActorProperty_SetValue((uint)(ActorListBoxValue.Value));
                }
         }
 
-        private void ActorProperty_SetValue(ushort val)
+        private void ActorProperty_SetValue(uint val)
         {
             if (ActorVariableListBox.Items.Count > 0)
             {
                 ActorProperty prop = (ActorVariableListBox.Items[ActorVariableListBox.SelectedIndex] as ActorProperty);
 
-                if (prop.Target == "Var")
+                if (prop.Target == "ExtraData")
+                    Actors[ActorComboBox.SelectedIndex].SetExtraDataPropertyValue(prop, val);
+                else if (prop.Target == "Var")
                     Actors[ActorComboBox.SelectedIndex].Variable = (ushort)((Actors[ActorComboBox.SelectedIndex].Variable & (0xFFFF - prop.Mask)) | (val << prop.Position));
                 else if (prop.Target == "XRot")
                     Actors[ActorComboBox.SelectedIndex].XRot = (short)(((ushort)Actors[ActorComboBox.SelectedIndex].XRot & (0xFFFF - prop.Mask)) | (val << prop.Position));
@@ -956,22 +970,10 @@ namespace SharpOcarina
 
         private void PresetDropdown_SelectionChangeCommitted(object sender, EventArgs e)
         {
-            if (ActorVariableListBox.Items.Count > 0 && PresetDropdown.SelectedIndex != 0)
+            SongItem preset = PresetDropdown.SelectedItem as SongItem;
+            if (ActorVariableListBox.Items.Count > 0 && preset != null && preset.Text != "Unknown")
             {
-                ActorProperty prop = (ActorVariableListBox.Items[ActorVariableListBox.SelectedIndex] as ActorProperty);
-
-                ActorListBoxValue.Value = Convert.ToUInt32((PresetDropdown.SelectedItem as SongItem).Value);
-
-                if (prop.Target == "Var")
-                    Actors[ActorComboBox.SelectedIndex].Variable = (ushort)((Actors[ActorComboBox.SelectedIndex].Variable & (0xFFFF - prop.Mask)) | ((ushort)(ActorListBoxValue.Value) << prop.Position));
-                else if (prop.Target == "XRot")
-                    Actors[ActorComboBox.SelectedIndex].XRot = (short)(((ushort)Actors[ActorComboBox.SelectedIndex].XRot & (0xFFFF - prop.Mask)) | ((ushort)(ActorListBoxValue.Value) << prop.Position));
-                else if (prop.Target == "YRot")
-                    Actors[ActorComboBox.SelectedIndex].YRot = (short)(((ushort)Actors[ActorComboBox.SelectedIndex].YRot & (0xFFFF - prop.Mask)) | ((ushort)(ActorListBoxValue.Value) << prop.Position));
-                else if (prop.Target == "ZRot")
-                    Actors[ActorComboBox.SelectedIndex].ZRot = (short)(((ushort)Actors[ActorComboBox.SelectedIndex].ZRot & (0xFFFF - prop.Mask)) | ((ushort)(ActorListBoxValue.Value) << prop.Position));
-
-                UpdateActorEdit();
+                ActorProperty_SetValue(Convert.ToUInt32(preset.Value));
             }
         }
 
@@ -1083,12 +1085,14 @@ namespace SharpOcarina
     {
         public string Name;
         public ushort Mask;
-        public ushort Max;
+        public uint Max;
         public int Position;
         public string Target;
         public List<SongItem> DropdItems;
         public CheckBox Check;
         public bool Decimal;
+        public int TargetOffset;
+        public int TargetSize;
 
         public override string ToString()
         {
@@ -1109,7 +1113,7 @@ namespace SharpOcarina
             DropdItems = new List<SongItem>();
             Decimal = _Decimal;
 
-            while ((Max & 1) == 0)
+            while (Max != 0 && (Max & 1) == 0)
             {
                 Max = (ushort)(Max >> 1);
                 Position += 1;

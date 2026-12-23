@@ -1,4 +1,4 @@
-﻿/*
+/*
  * GUI code "disclaimer":
 Enjoy the mess!
  */
@@ -286,6 +286,11 @@ namespace SharpOcarina
 
         MouseStruct Mouse = new MouseStruct();
 
+#if DEBUG
+        partial void HookMainFormInit();
+        partial void HookZ64romLoad();
+#endif
+
         public MainForm(string[] args)
         {
             Text = Program.ApplicationTitle;
@@ -329,9 +334,8 @@ namespace SharpOcarina
             Helpers.DeleteDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tempw\\"));
             Helpers.DeleteDirectory(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tempu\\"));
 #if DEBUG
-            dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem.Visible = true;
+            HookMainFormInit();
             dEBUGPrintRoomActorRenderingToClipboardToolStripMenuItem.Visible = true;
-            dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem.Visible = true;
             dEBUGTestToolStripMenuItem.Visible = true;
             DebugRenameStructsByXMLMenuItem3.Visible = true;
             createPathwaysForEachBoundingBoxToolStripMenuItem.Visible = true;
@@ -1036,6 +1040,16 @@ namespace SharpOcarina
 
         private void DrawActorModel(ZActor Actor, Color FillColor, int DrawModelGLID, bool DrawAxis, bool DrawBorder, bool Actorpick = false)
         {
+            if (settings.DynapolyCollisionSelection)
+            {
+                ushort actorID = settings.MajorasMask ? (ushort)(Actor.Number & 0x0FFF) : Actor.Number;
+                int render = FindActorRender((ushort)((actorID == 0 && settings.RenderChildLink) ? 0xFFFF : actorID), Actor.Variable);
+                if (render != -1 && zobj_cache[render].collision != null && zobj_cache[render].collision.Vertices.Count > 0)
+                {
+                    DrawActorCollisionSelection(Actor, render, FillColor, DrawBorder, DrawAxis && Actorpick);
+                    return;
+                }
+            }
             DrawModelGLID = transitionids.Contains(Actor.Number) ? DoorGLID : DrawModelGLID;
 
             GL.PushMatrix();
@@ -1205,6 +1219,91 @@ namespace SharpOcarina
             }
             */
 
+        }
+
+        private void DrawActorCollisionSelection(ZActor actor, int render, Color fillColor, bool drawBorder, bool selected)
+        {
+            ZScene.ZObjRender model = zobj_cache[render];
+            ObjFile collision = model.collision;
+            GL.PushAttrib(AttribMask.AllAttribBits);
+            GL.PushMatrix();
+            GL.Disable(EnableCap.Texture2D);
+            GL.Disable((EnableCap)All.FragmentProgram);
+            GL.Disable(EnableCap.Lighting);
+            GL.Disable(EnableCap.CullFace);
+            GL.PolygonMode(MaterialFace.FrontAndBack, PolygonMode.Fill);
+            GL.Translate(actor.XPos, actor.YPos + model.Yoff, actor.ZPos);
+            float xrot = model.IgnoreRot[0] ? 0 : actor.XRot;
+            float yrot = model.IgnoreRot[1] ? 0 : actor.YRot;
+            float zrot = model.IgnoreRot[2] ? 0 : actor.ZRot;
+            if (settings.MajorasMask && !settings.IgnoreMMDaySystem)
+            {
+                GL.Rotate(((ushort)yrot & 0xFF80) >> 7, 0f, 0f, 1f);
+                GL.Rotate(((ushort)xrot & 0xFF80) >> 7, 0f, 1f, 0f);
+                GL.Rotate(((ushort)zrot & 0xFF80) >> 7, 1f, 0f, 0f);
+            }
+            else
+            {
+                GL.Rotate((yrot + model.RotY * globalframe) / 182.04444444444444f, 0f, 1f, 0f);
+                GL.Rotate((xrot + model.RotX * globalframe) / 182.04444444444444f, 1f, 0f, 0f);
+                GL.Rotate((zrot + model.RotZ * globalframe) / 182.04444444444444f, 0f, 0f, 1f);
+            }
+            float scale = GetActorRenderScale(actor, render);
+            GL.Scale(scale, scale, scale);
+            if (!drawBorder || !SimulateN64Gfx || !settings.RenderActors)
+            {
+                // keep the picking color intact instead of using the collision display lists
+                GL.Color4(fillColor);
+                GL.Begin(BeginMode.Triangles);
+                foreach (ObjFile.Group group in collision.Groups)
+                    foreach (ObjFile.Triangle triangle in group.Triangles)
+                        for (int i = 0; i < 3; i++)
+                        {
+                            ObjFile.Vertex vertex = collision.Vertices[triangle.VertIndex[i]];
+                            GL.Vertex3(vertex.X, vertex.Y, vertex.Z);
+                        }
+                GL.End();
+            }
+            if (drawBorder)
+            {
+                double minX = collision.Vertices.Min(v => v.X), maxX = collision.Vertices.Max(v => v.X);
+                double minY = collision.Vertices.Min(v => v.Y), maxY = collision.Vertices.Max(v => v.Y);
+                double minZ = collision.Vertices.Min(v => v.Z), maxZ = collision.Vertices.Max(v => v.Z);
+                GL.Color4(selected ? Color.Yellow : Color.Black);
+                GL.Begin(BeginMode.Lines);
+                for (int i = 0; i < 8; i++)
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        int end = i ^ (1 << axis);
+                        if (end < i) continue;
+                        GL.Vertex3((i & 1) == 0 ? minX : maxX, (i & 2) == 0 ? minY : maxY, (i & 4) == 0 ? minZ : maxZ);
+                        GL.Vertex3((end & 1) == 0 ? minX : maxX, (end & 2) == 0 ? minY : maxY, (end & 4) == 0 ? minZ : maxZ);
+                    }
+                GL.End();
+            }
+            GL.PopMatrix();
+            if (selected && settings.DisplayAxis && selectededgetimer == 0)
+            {
+                GL.PushMatrix();
+                GL.Translate(actor.XPos, actor.YPos, actor.ZPos);
+                if (settings.MajorasMask && !settings.IgnoreMMDaySystem)
+                {
+                    GL.Rotate(((ushort)actor.YRot & 0xFF80) >> 7, 0f, 1f, 0f);
+                    GL.Rotate(((ushort)actor.XRot & 0xFF80) >> 7, 1f, 0f, 0f);
+                    GL.Rotate(((ushort)actor.ZRot & 0xFF80) >> 7, 0f, 0f, 1f);
+                }
+                else
+                {
+                    GL.Rotate(actor.YRot / 182.04444444444444f, 0f, 1f, 0f);
+                    GL.Rotate(actor.XRot / 182.04444444444444f, 1f, 0f, 0f);
+                    GL.Rotate(actor.ZRot / 182.04444444444444f, 0f, 0f, 1f);
+                }
+                GL.Scale(10f, 10f, 10f);
+                if (transitionids.Contains(actor.Number)) GL.Translate(0, 5, 0);
+                GL.CallList(AxisMarkerGLID);
+                GL.PopMatrix();
+            }
+            GL.PopAttrib();
         }
 
         private void BeginRoomEnvironment(ZEnvironment environment, ZScene.ZRoom room)
@@ -1443,9 +1542,9 @@ namespace SharpOcarina
                     float yrot = !zobj_cache[render].IgnoreRot[1] ? Actor.YRot : 0;
                     float zrot = !zobj_cache[render].IgnoreRot[2] ? Actor.ZRot : 0;
 
-                    GL.Rotate(zrot / 182.04444444444444444444444444444f, 0.0f, 0.0f, 1.0f);
                     GL.Rotate(yrot / 182.04444444444444444444444444444f, 0.0f, 1.0f, 0.0f);
                     GL.Rotate(xrot / 182.04444444444444444444444444444f, 1.0f, 0.0f, 0.0f);
+                    GL.Rotate(zrot / 182.04444444444444444444444444444f, 0.0f, 0.0f, 1.0f);
                 }
                 GL.Scale(scale, scale, scale);
             }
@@ -5059,7 +5158,7 @@ namespace SharpOcarina
                     ChangeTabWhenSelectingInstancesMenuItem3.Checked = settings.ChangeTabOnSelect;
                     ShowSelectedGrouptoolStripMenuItem3.Checked = settings.RenderSelectedGroup;
                     RenderSelectedRoomMenuItem.Checked = settings.OnlyRenderSelectedRoom;
-
+                    UseCollisionAsBoundingBoxtoolStripMenuItem3.Checked = settings.DynapolyCollisionSelection;
 
                     if (EasterEggPhase == 2 || Is1April)
                     {
@@ -16335,9 +16434,9 @@ namespace SharpOcarina
                     short xpos, ypos, zpos, yrot;
 
                     frontroom = data[ii];
-                    frontcamera = data[ii + 2];
-                    backroom = data[ii + 3];
-                    backcamera = data[ii + 4];
+                    frontcamera = data[ii + 1];
+                    backroom = data[ii + 2];
+                    backcamera = data[ii + 3];
 
                     num = Helpers.Read16(data, ii + 4);
                     xpos = Helpers.Read16S(data, ii + 6);
@@ -17460,6 +17559,10 @@ namespace SharpOcarina
                     RefreshTextEntriesList();
                 }
 
+#if DEBUG
+                HookZ64romLoad();
+#endif
+
                 actorEditControl.cacheId = 0xFEFE;
                 transitionEditControl.cacheId = 0xFEFE;
                 spawnerEditControl.cacheId = 0xFEFE;
@@ -17773,39 +17876,36 @@ namespace SharpOcarina
 
                         foreach (TomlTable tbl in proparr)
                         {
-                            if (!tbl.HasKey("Mask") || !tbl.HasKey("Name") || !tbl.HasKey("Target"))
+                            bool extraData = tbl.HasKey("Target") && tbl["Target"].AsString == "ExtraData";
+                            long targetOffset = extraData && tbl.HasKey("TargetOffset") ? tbl["TargetOffset"].AsInteger.Value : -1;
+                            long targetSize = extraData && tbl.HasKey("TargetSize") ? tbl["TargetSize"].AsInteger.Value : 0;
+                            string maskKey = tbl.HasKey("TargetMask") ? "TargetMask" : "Mask";
+                            bool needsMask = !extraData || targetSize <= 2;
+                            long mask = tbl.HasKey(maskKey) ? tbl[maskKey].AsInteger.Value : 0;
+                            if (!tbl.HasKey("Name") || !tbl.HasKey("Target") ||
+                                (needsMask && (mask <= 0 || mask > (extraData && targetSize == 1 ? 0xFF : 0xFFFF))) ||
+                                (extraData && (targetOffset < 0 || targetSize < 1 || targetSize > 4 || targetOffset > int.MaxValue - targetSize)))
                             {
-
-                                /*
-                                 * If only some of the requirement parameters are set,
-                                 * consider this an error from the user and warn
-                                 * accordingly.
-                                 */
-                                if (tbl.HasKey("Mask") || tbl.HasKey("Name") || tbl.HasKey("Target"))
-                                {
-                                    string msg = str + "\\actor.toml\n";
-
-                                    msg = msg.Remove(0, rom64.getPath().Length + 1);
-
-                                    if (!tbl.HasKey("Mask"))
-                                        msg += "Mask = ??\n";
-                                    if (!tbl.HasKey("Name"))
-                                        msg += "Name = ??\n";
-                                    if (!tbl.HasKey("Target"))
-                                        msg += "Target = ??\n";
-
-                                    warning.Add(msg);
-                                }
-
+                                warning.Add(str + "\\actor.toml\nInvalid property: Name and Target are required; masked fields need a nonzero Mask; ExtraData needs TargetOffset >= 0 and TargetSize from 1 to 4\n");
                                 continue;
                             }
 
                             ActorProperty p = new ActorProperty(
-                                (ushort)tbl["Mask"].AsInteger.Value,
+                                needsMask ? (ushort)mask : (ushort)0xFFFF,
                                 tbl["Name"].AsString,
                                 tbl["Target"].AsString,
                                 tbl.HasKey("Decimal") ? tbl["Decimal"].AsBoolean : false
                             );
+                            if (extraData)
+                            {
+                                p.TargetOffset = (int)targetOffset;
+                                p.TargetSize = (int)targetSize;
+                                if (!needsMask)
+                                {
+                                    p.Position = 0;
+                                    p.Max = targetSize == 4 ? uint.MaxValue : 0xFFFFFF;
+                                }
+                            }
                             /*
                             DebugConsole.WriteLine("Name: " + p.Name);
                             DebugConsole.WriteLine("Mask: " + tbl["Mask"].AsInteger.Value.ToString("X4"));
@@ -17825,8 +17925,8 @@ namespace SharpOcarina
                                 {
                                     dropdown = new SongItem();
 
-                                    dropdown.Value = (ushort)arr[0].AsInteger.Value;
-                                    dropdown.Text = ((ushort)dropdown.Value).ToString("X" + max_str_length) + " - " + arr[1].AsString;
+                                    dropdown.Value = (uint)arr[0].AsInteger.Value;
+                                    dropdown.Text = Convert.ToUInt32(dropdown.Value).ToString("X" + max_str_length) + " - " + arr[1].AsString;
 
                                     p.DropdItems.Add(dropdown);
                                 }
@@ -18154,37 +18254,6 @@ namespace SharpOcarina
         private void RenderSelectedCutsceneCommandsMenuItem_Click(object sender, EventArgs e)
         {
             settings.DrawSelectedCutsceneCommands = RenderSelectedCutsceneCommandsMenuItem.Checked;
-        }
-
-        private void dEBUGPrintRoomActorsToClipboardDunGenToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            string clipboard = "";
-
-            foreach (ZActor actor in CurrentScene.Rooms[RoomList.SelectedIndex].ZActors)
-            {
-                clipboard += "<Actor id=\"" + actor.Number.ToString("X4") + "\" var=\"" + actor.Variable.ToString("X4") +
-                    "\" Position=\"Center\" X=\"" + Math.Round(actor.XPos % 1500) + "\" Y=\"" + Math.Round(actor.YPos % 1500) + "\" Z=\"" + Math.Round(actor.ZPos % 1500) + "\"";
-                if (actor.XRot != 0) clipboard += " XRot=\"" + Math.Round(actor.XRot) + "\"";
-                if (actor.YRot != 0) clipboard += " YRot=\"" + Math.Round(actor.YRot) + "\"";
-                if (actor.ZRot != 0) clipboard += " ZRot=\"" + Math.Round(actor.ZRot) + "\"";
-                clipboard += " Amount=\"1\"></Actor>";
-                clipboard += " <!-- " + XMLreader.getActorName(actor.Number.ToString("X4")) + " -->\n";
-            }
-
-            Clipboard.SetText(clipboard);
-        }
-
-        private void dEBUGPrintEnvironmentsToClipboardDunGenToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            string clipboard = "";
-            foreach (ZEnvironment env in CurrentScene.Environments)
-            {
-                clipboard += "CurrentScene.Environments.Add(new ZEnvironment(\n" +
-                "Color.FromArgb(" + env.C1 + "), Color.FromArgb(" + env.C2 + "), Color.FromArgb(" + env.C3 + "), Color.FromArgb(" + env.C4 + "), Color.FromArgb(" + env.C5 + "),\n" +
-                "Color.FromArgb(" + env.FogColor + "), 0x" + env.FogDistance.ToString("X4") + ", 0x" + env.DrawDistance.ToString("X4") + ", 0x" + env.FogUnknown.ToString("X2") + ")); \n";
-            }
-
-            Clipboard.SetText(clipboard);
         }
 
         private void dEBUGPrintRoomActorRenderingToClipboardToolStripMenuItem_Click(object sender, EventArgs e)
@@ -23777,6 +23846,11 @@ namespace SharpOcarina
             settings.ChangeTabOnSelect = ChangeTabWhenSelectingInstancesMenuItem3.Checked;
         }
 
+        private void UseCollisionAsBoundingBoxtoolStripMenuItem3_Click(object sender, EventArgs e)
+        {
+            settings.DynapolyCollisionSelection = UseCollisionAsBoundingBoxtoolStripMenuItem3.Checked;
+        }
+
         private static int UploadSkyTexture(Bitmap bitmap, int texture)
         {
             if (texture == 0) texture = GL.GenTexture();
@@ -24214,6 +24288,7 @@ namespace SharpOcarina
         public bool IngameRenderDistance = false;
         public bool ChangeTabOnSelect = false;
         public bool AutoN64RenderMode = true;
+        public bool DynapolyCollisionSelection = true;
     }
 
     public class UndoRedo
