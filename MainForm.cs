@@ -1038,6 +1038,12 @@ namespace SharpOcarina
 
         }
 
+        private bool UsesPackedRoomActorRotation(ZActor actor)
+        {
+            return settings.MajorasMask && !settings.IgnoreMMDaySystem &&
+                !actor.IsTransition && !CurrentScene.SpawnPoints.Contains(actor);
+        }
+
         private void DrawActorModel(ZActor Actor, Color FillColor, int DrawModelGLID, bool DrawAxis, bool DrawBorder, bool Actorpick = false)
         {
             if (settings.DynapolyCollisionSelection)
@@ -1056,7 +1062,7 @@ namespace SharpOcarina
 
             GL.Translate(Actor.XPos, Actor.YPos, Actor.ZPos);
 
-            if (settings.MajorasMask && settings.IgnoreMMDaySystem == false)
+            if (UsesPackedRoomActorRotation(Actor))
             {
                 
                 GL.Rotate(((ushort)Actor.YRot & 0xFF80) >> 7, 0.0f, 1.0f, 0.0f);
@@ -1236,7 +1242,7 @@ namespace SharpOcarina
             float xrot = model.IgnoreRot[0] ? 0 : actor.XRot;
             float yrot = model.IgnoreRot[1] ? 0 : actor.YRot;
             float zrot = model.IgnoreRot[2] ? 0 : actor.ZRot;
-            if (settings.MajorasMask && !settings.IgnoreMMDaySystem)
+            if (UsesPackedRoomActorRotation(actor))
             {
                 GL.Rotate(((ushort)yrot & 0xFF80) >> 7, 0f, 0f, 1f);
                 GL.Rotate(((ushort)xrot & 0xFF80) >> 7, 0f, 1f, 0f);
@@ -1441,7 +1447,7 @@ namespace SharpOcarina
                     GL.Translate(position.X, position.Y + zobj_cache[render].Yoff,position.Z);
 
 
-                    if (settings.MajorasMask && !settings.IgnoreMMDaySystem)
+                    if (UsesPackedRoomActorRotation(Actor))
                     {
                         // bool[] ignore = XMLreader.getActorIgnoreMMRot(Actor.Number.ToString("X4"));
                         float xrot = !zobj_cache[render].IgnoreRot[0] ? Actor.XRot : 0;
@@ -1526,7 +1532,7 @@ namespace SharpOcarina
             {
 
                 GL.Translate(position.X, position.Y, position.Z);
-                if (settings.MajorasMask && settings.IgnoreMMDaySystem == false)
+                if (UsesPackedRoomActorRotation(Actor))
                 {
                     float xrot = !zobj_cache[render].IgnoreRot[0] ? Actor.XRot : 0;
                     float yrot = !zobj_cache[render].IgnoreRot[1] ? Actor.YRot : 0;
@@ -8563,6 +8569,7 @@ namespace SharpOcarina
             SceneObjectListBox.DataSource = null;
 
             CurrentScene = IO.Import<ZScene>(FileName);
+            UpdateExitFormatFromScene(CurrentScene);
             NormalHeader = CurrentScene;
             CurrentScene.BasePath = System.IO.Path.GetDirectoryName(FileName);
             fullpath = Path.GetDirectoryName(FileName) + Path.DirectorySeparatorChar;
@@ -15831,7 +15838,7 @@ namespace SharpOcarina
             settings.Zmapoffsetnames = ZmapOffsetNames.Checked;
         }
 
-        private void importCamerasWaterboxes(List<byte> data, int y, ref ZScene zscene)
+        private void importCamerasWaterboxes(List<byte> data, int y, ref ZScene zscene, bool isMajorasMask)
         {
 
             uint test = Helpers.Read32(data, y);
@@ -15863,8 +15870,8 @@ namespace SharpOcarina
                         waterbox.ZPos = Helpers.Read16S(data, i + 4);
                         waterbox.XSize = Helpers.Read16S(data, i + 6);
                         waterbox.ZSize = Helpers.Read16S(data, i + 8);
-                        ushort properties = Helpers.Read16(data, i + 0xE);
-                        waterbox.Room = (byte)((properties & 0xE000) >> 13);
+                        uint properties = Helpers.Read32(data, i + 0xC);
+                        waterbox.Room = (byte)((properties >> 13) & 0x3F);
                         waterbox.Env = (byte)((properties & 0x1F00) >> 8);
                         waterbox.Camera = (byte)(properties & 0x00FF);
                         zscene.Waterboxes.Add(waterbox);
@@ -15872,18 +15879,18 @@ namespace SharpOcarina
                     }
                 }
 
-                if (cameraoffset != 0 && !settings.MajorasMask)
+                if (cameraoffset != 0 && !isMajorasMask)
                 {
                     zscene.Cameras.Clear();
                     //  int cameranum = Helpers.Read16S(data, cameraoffset + 2);
-                    int numpolys = 0;
+                    int highestSurfaceIndex = -1;
                     //get cameranum
                     for (int i = polygonarrayoffset; i < polygonarrayoffset + (0x10 * polynum); i += 0x10)
                     {
                         int tmp = Helpers.Read16(data, i + 0x0);
-                        if (tmp > numpolys) numpolys = tmp;
+                        if (tmp > highestSurfaceIndex) highestSurfaceIndex = tmp;
                     }
-                    for (int i = polytypeoffset; i < polytypeoffset + (0x8 * numpolys); i += 0x8)
+                    for (int i = polytypeoffset; i <= polytypeoffset + (0x8 * highestSurfaceIndex); i += 0x8)
                     {
                         uint tmp = Helpers.Read32(data, i);
                         if ((tmp & 0x000000FF) > cameranum) cameranum = (int)(tmp & 0x000000FF);
@@ -15910,7 +15917,7 @@ namespace SharpOcarina
                         camera.Unk1 = Helpers.Read16(data, offset + 0xE);
                         camera.Unk2 = Helpers.Read16(data, offset + 0x10);
 
-                        if (camera.Type == 0x1E && !settings.MajorasMask)
+                        if (camera.Type == 0x1E)
                         {
                             if (settings.SixPointCrawlSpace)
                             {
@@ -15954,11 +15961,9 @@ namespace SharpOcarina
             {
                 List<byte> data = new List<byte>(File.ReadAllBytes(openFileDialog1.FileName));
 
-                for (int y = 0; y < data.Count; y += 4)
+                for (int y = 0; y <= data.Count - 8; y += 8)
                 {
-                    
-
-                    importCamerasWaterboxes(data, y, ref CurrentScene);
+                    importCamerasWaterboxes(data, y, ref CurrentScene, settings.MajorasMask);
 
                     if (settings.MajorasMask) importMMCameras(data, y, ref CurrentScene);
 
@@ -16415,7 +16420,16 @@ namespace SharpOcarina
 
         }
 
-        private void importTransitionsSpawns(List<byte> data, int i, ref ZScene zscene)
+        private static short ReadSceneActorYaw(List<byte> data, int offset, bool isMajorasMask)
+        {
+            if (!isMajorasMask)
+                return Helpers.Read16S(data, offset);
+
+            int degrees = (Helpers.Read16(data, offset) & 0xFF80) >> 7;
+            return unchecked((short)(int)Math.Round(degrees * (65536.0 / 360.0)));
+        }
+
+        private void importTransitionsSpawns(List<byte> data, int i, ref ZScene zscene, bool isMajorasMask)
         {
             uint test = Helpers.Read32(data, i);
             if ((test & 0xFF00FFFF) == 0x0E000000 && data[i + 4] == 0x02)
@@ -16442,7 +16456,7 @@ namespace SharpOcarina
                     xpos = Helpers.Read16S(data, ii + 6);
                     ypos = Helpers.Read16S(data, ii + 8);
                     zpos = Helpers.Read16S(data, ii + 10);
-                    yrot = Helpers.Read16S(data, ii + 12);
+                    yrot = ReadSceneActorYaw(data, ii + 12, isMajorasMask);
                     var = Helpers.Read16(data, ii + 14);
 
                     zscene.Transitions.Add(new ZActor(frontroom, frontcamera, backroom, backcamera, num, xpos, ypos, zpos, yrot, var));
@@ -16465,13 +16479,43 @@ namespace SharpOcarina
                     ypos = Helpers.Read16S(data, ii + 4);
                     zpos = Helpers.Read16S(data, ii + 6);
                     xrot = Helpers.Read16S(data, ii + 8);
-                    yrot = Helpers.Read16S(data, ii + 10);
+                    yrot = ReadSceneActorYaw(data, ii + 10, isMajorasMask);
                     zrot = Helpers.Read16S(data, ii + 12);
                     var = Helpers.Read16(data, ii + 14);
 
                     zscene.SpawnPoints.Add(new ZActor(num, xpos, ypos, zpos, xrot, yrot, zrot, var));
                 }
             }
+        }
+
+        private static void ImportSpawnRooms(List<byte> data, int entranceOffset, int tableEnd, List<ZActor> spawns)
+        {
+            if (entranceOffset <= 0 || entranceOffset >= tableEnd)
+                return;
+
+            int entries = Math.Min(spawns.Count, (tableEnd - entranceOffset) / 2);
+            for (int i = 0; i < entries; i++)
+            {
+                int offset = entranceOffset + i * 2;
+                int spawnIndex = data[offset];
+                if (spawnIndex < spawns.Count && spawns[spawnIndex].SpawnRoom == 0xFF)
+                    spawns[spawnIndex].SpawnRoom = data[offset + 1];
+            }
+        }
+
+        private static int GetSceneTableEnd(List<byte> data, int headerOffset, int tableOffset)
+        {
+            int end = data.Count;
+            for (int i = headerOffset; i <= data.Count - 8 && data[i] != 0x14; i += 8)
+            {
+                if (data[i + 4] != 0x02)
+                    continue;
+
+                int offset = (int)Helpers.Read24(data, i + 5);
+                if (offset > tableOffset && offset < end)
+                    end = offset;
+            }
+            return end;
         }
 
         private void importTransitionsAndSpawnsFromzsceneToolStripMenuItem_Click(object sender, EventArgs e)
@@ -16482,29 +16526,39 @@ namespace SharpOcarina
             if (openFileDialog1.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
                 List<byte> data = new List<byte>(File.ReadAllBytes(openFileDialog1.FileName));
-                bool transitionfound = false, spawnfound = false;
-                for (int i = 0; i < data.Count; i += 4)
+                bool spawnFound = false;
+                int entranceOffset = 0;
+                for (int i = 0; i <= data.Count - 8 && data[i] != 0x14; i += 8)
                 {
-                    importTransitionsSpawns(data, i, ref CurrentScene);
+                    if (data[i + 4] != 0x02)
+                        continue;
 
-                    uint test = Helpers.Read32(data, i);
-
-                    if ((CurrentScene.Transitions.Count > 0 && CurrentScene.SpawnPoints.Count > 0) || ((test & 0xFF00FFFF) == 0x14000000 && data[i + 4] == 0x00))
+                    uint command = Helpers.Read32(data, i) & 0xFF00FFFF;
+                    if (command == 0x00000000 || command == 0x0E000000)
                     {
-                        MessageBox.Show("Imported transitions: " + CurrentScene.Transitions.Count + "\n" +
-                            "Imported spawns: " + CurrentScene.SpawnPoints.Count, "Import", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
-                        
-                        actorEditControl.UpdateActorEdit();
-                        transitionEditControl.UpdateActorEdit();
-                        spawnerEditControl.UpdateActorEdit();
-                        UpdateForm();
-                        break;
+                        importTransitionsSpawns(data, i, ref CurrentScene, settings.MajorasMask);
+                        spawnFound |= command == 0x00000000;
                     }
-
+                    else if (command == 0x06000000)
+                    {
+                        entranceOffset = (int)Helpers.Read24(data, i + 5);
+                    }
                 }
 
+                if (spawnFound && entranceOffset > 0)
+                    ImportSpawnRooms(data, entranceOffset, GetSceneTableEnd(data, 0, entranceOffset), CurrentScene.SpawnPoints);
+
+                MessageBox.Show("Imported transitions: " + CurrentScene.Transitions.Count + "\n" +
+                    "Imported spawns: " + CurrentScene.SpawnPoints.Count, "Import", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+
+                actorEditControl.UpdateActorEdit();
+                transitionEditControl.UpdateActorEdit();
+                spawnerEditControl.UpdateActorEdit();
+                UpdateForm();
             }
         }
+
+
 
         private void importPathways(List<byte> data, int y, ref ZScene zscene)
         {
@@ -16588,16 +16642,8 @@ namespace SharpOcarina
             uint test2 = Helpers.Read32(data, y + 4);
             if ((test & 0xFF000000) == 0x1B000000 && (test2 & 0xFF000000) == 0x02000000)
             {
-                int actorcutscenes = 0;
-                int arrayoffset = 0;
-                int count = 0;
-
-
-                arrayoffset = Helpers.Read24S(data, y + 5);
-
-                actorcutscenes = data[y + 1];
-
-                test = Helpers.Read32(data, arrayoffset + 4);
+                int arrayoffset = (int)Helpers.Read24(data, y + 5);
+                int actorcutscenes = data[y + 1];
 
                 for (int i = 0; i < actorcutscenes; i++)
                 {
@@ -16633,16 +16679,8 @@ namespace SharpOcarina
                 zscene.Cameras.Clear();
 
 
-                int cameras = 0;
-                int arrayoffset = 0;
-                int cameraoffset = 0;
-                int count = 0;
-
-
-                arrayoffset = Helpers.Read24S(data, y + 5);
-
-                cameras = data[y + 1];
-                
+                int arrayoffset = (int)Helpers.Read24(data, y + 5);
+                int cameras = data[y + 1];
 
                 for (int i = 0; i < cameras; i++)
                 {
@@ -16681,7 +16719,7 @@ namespace SharpOcarina
                 List<byte> data = new List<byte>(File.ReadAllBytes(openFileDialog1.FileName));
                 CurrentScene.ActorCutscenes.Clear();
 
-                for (int y = 0; y < data.Count; y += 4)
+                for (int y = 0; y <= data.Count - 8; y += 8)
                 {
                     importActorCutscenes(data, y, ref CurrentScene);
                     uint test = Helpers.Read32(data, y);
@@ -18372,6 +18410,7 @@ namespace SharpOcarina
             List<byte> originaldata = new List<byte>();
             List<List<byte>> roomlist = new List<List<byte>>();
             ROM rom;
+            bool isMajorasMask = settings.MajorasMask;
             uint zsceneoffset = 0, zsceneendoffset = 0;
             ZScene returnScene = new ZScene();
             ZScene normalHeader = null;
@@ -18386,7 +18425,8 @@ namespace SharpOcarina
                 originaldata = new List<byte>(data);
                 rom = MainForm.CheckVersion(data);
 
-                int rowsize = (rom.Game == "MM") ? 0x10 : 0x14;
+                isMajorasMask = rom.Game == "MM";
+                int rowsize = isMajorasMask ? 0x10 : 0x14;
 
                 zsceneoffset = Helpers.Read32(data, (int)(rom.SceneTable + sceneid * rowsize));
                 zsceneendoffset = Helpers.Read32(data, (int)(rom.SceneTable + sceneid * rowsize + 4));
@@ -18467,8 +18507,10 @@ namespace SharpOcarina
                 if (cnt == 0 || headeroffset != 0)
                 {
                     returnScene = SetSceneHeader(cnt, returnScene,ref normalHeader);
+                    int entranceOffset = 0;
+                    bool spawnFound = false;
 
-                    for (int y = (int)headeroffset; y < data.Count; y += 4)
+                    for (int y = (int)headeroffset; y <= data.Count - 8; y += 8)
                     {
                         uint test = Helpers.Read32(data, y);
 
@@ -18493,14 +18535,30 @@ namespace SharpOcarina
                                 collision = true;
 
                                 returnScene.CollisionFilename = colfilename;
-
-                                importCamerasWaterboxes(data, y, ref returnScene);
                             }
 
                         }
 
-                        if (returnScene.Transitions.Count == 0 || returnScene.SpawnPoints.Count == 0) importTransitionsSpawns(data, y, ref returnScene);
-                        if (returnScene.Waterboxes.Count == 0 || returnScene.Cameras.Count == 0) importCamerasWaterboxes(data, y, ref returnScene);
+                        if (data[y + 4] == 0x02)
+                        {
+                            uint command = test & 0xFF00FFFF;
+                            if (command == 0x00000000 || command == 0x0E000000)
+                            {
+                                importTransitionsSpawns(data, y, ref returnScene, isMajorasMask);
+                                spawnFound |= command == 0x00000000;
+                            }
+                            else if (command == 0x06000000)
+                            {
+                                entranceOffset = (int)Helpers.Read24(data, y + 5);
+                            }
+                        }
+
+                        importCamerasWaterboxes(data, y, ref returnScene, isMajorasMask);
+                        if (isMajorasMask)
+                        {
+                            importMMCameras(data, y, ref returnScene);
+                            importActorCutscenes(data, y, ref returnScene);
+                        }
                         if (returnScene.Environments.Count == 0) importEnvironments(data, y, ref returnScene);
                         if (returnScene.Pathways.Count == 0) importPathways(data, y, ref returnScene);
 
@@ -18554,14 +18612,10 @@ namespace SharpOcarina
                                 }
                             }
 
-                            int entries = (int)(returnScene.PolyTypes.MaxBy(x => x.ExitNumber))[0].ExitNumber;
-
+                            int entries = (int)returnScene.PolyTypes.Select(x => x.ExitNumber).DefaultIfEmpty().Max();
                             int exitlistoffset = (int)Helpers.Read24(data, exitcommandoffset + 5);
-
-                            for (int i = exitlistoffset; i < exitlistoffset + entries * 2; i += 2)
-                            {
-                                returnScene.ExitList.Add(new ZScene.ZUShort(Helpers.Read16(data, i)));
-                            }
+                            int tableEnd = GetSceneTableEnd(data, (int)headeroffset, exitlistoffset);
+                            ImportSceneExits(data, exitlistoffset, tableEnd, entries, returnScene);
 
 
 
@@ -18628,6 +18682,9 @@ namespace SharpOcarina
 
 
                     }
+
+                    if (spawnFound && entranceOffset > 0)
+                        ImportSpawnRooms(data, entranceOffset, GetSceneTableEnd(data, (int)headeroffset, entranceOffset), returnScene.SpawnPoints);
 
                     if (!collision)
                     {
@@ -19028,15 +19085,46 @@ namespace SharpOcarina
 
         }
 
+        private static void ImportSceneExits(List<byte> data, int offset, int tableEnd, int entries, ZScene scene)
+        {
+            if (offset <= 0 || offset >= tableEnd || entries <= 0)
+                return;
+
+            const uint extendedExitMarker = 0x80000000;
+            bool extended = entries <= (tableEnd - offset) / 4;
+            for (int i = 0; extended && i < entries; i++)
+                extended = (Helpers.Read32(data, offset + i * 4) & extendedExitMarker) != 0;
+
+            if (extended)
+            {
+                for (int i = 0; i < entries; i++)
+                    scene.ExitListV2.Add(new ZExit(Helpers.Read32(data, offset + i * 4) & ~extendedExitMarker));
+            }
+            else
+            {
+                int legacyEntries = Math.Min(entries, (tableEnd - offset) / 2);
+                for (int i = 0; i < legacyEntries; i++)
+                    scene.ExitList.Add(new ZScene.ZUShort(Helpers.Read16(data, offset + i * 2)));
+            }
+        }
+
+        private void UpdateExitFormatFromScene(ZScene scene)
+        {
+            settings.EnableNewExitFormat = scene.ExitListV2.Count > 0;
+            EnableNexExitFormatMenuItem.Checked = settings.EnableNewExitFormat;
+        }
+
         private void LoadZscene(List<byte> data, int sceneid = -1)
         {
-            //TODO
-
+            
             newSceneToolStripMenuItem_Click(new object(), new EventArgs());
             SimulateN64Gfx = false;
 
             CurrentScene = LoadZsceneData(data, sceneid);
+            if (CurrentScene == null)
+                return;
 
+            UpdateExitFormatFromScene(CurrentScene);
             NormalHeader = CurrentScene;
 
             RoomList.DataSource = null;
@@ -22308,6 +22396,7 @@ namespace SharpOcarina
                         {
                             CurrentScene.ExitList = TargetScene.ExitList.ConvertAll(x => (x.Clone()));
                             CurrentScene.ExitListV2 = TargetScene.ExitListV2.ConvertAll(x => (x.Clone()));
+                            UpdateExitFormatFromScene(CurrentScene);
                         }
                         if (window.waterboxes)
                         {

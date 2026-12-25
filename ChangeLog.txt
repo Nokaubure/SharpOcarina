@@ -3,6 +3,31 @@
 Auto-Update breaks if going from 1.66 and below! manual download: https://github.com/Nokaubure/SharpOcarina/releases/download/v1.69/SharpOcarina1.69.zip
 
 --------------
+---1.70
+--------------
+
+- [TODO] Collision bound stuff
+
+- [TODO] Extra data stuff
+
+- [TODO] Exit list with z64rom
+
+- [TODO] Fix Invisible image in save editor
+
+- [TODO] Prim color stuff
+
+- Loading a scene now sets "New Exit Format" on or off depending on the exits found on it.
+
+- Fixed an issue where actors with limbs were not drawn on the correct rotation when they had non-0 rotation Z/X
+
+- Fixed several import data from zscene/rom errors:
+	- Waterbox, transitions and spawn room IDs were wrong
+	- Dummy scene cameras with garbage values were sometimes created / not all cameras were imported
+	- z64rom exits were imported correctly. Additionally, Use new Exit format auto-enables if those exits are found.
+	- [MM] The rotation Y of spawns and transitions was wrong
+	- [MM] Cameras and cutscene actors weren't imported when loading a zscene directly
+
+--------------
 ---1.69
 --------------
 
