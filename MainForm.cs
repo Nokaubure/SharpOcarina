@@ -3470,6 +3470,19 @@ namespace SharpOcarina
             glControl1.Invalidate();
         }
 
+        private void FocusPosition(Vector3d position)
+        {
+            const double focusRadius = 200;
+            const double degreesToRadians = Math.PI / 180.0;
+            double yaw = Camera.Rot.Y * degreesToRadians;
+            double pitch = Camera.Rot.X * degreesToRadians;
+            Vector3d backward = new Vector3d(-Math.Sin(yaw) * Math.Cos(pitch), Math.Sin(pitch), Math.Cos(yaw) * Math.Cos(pitch));
+
+            Camera.Pos = ConvertToCameraPosition(position + backward * focusRadius);
+
+            glControl1.Invalidate();
+        }
+
         void glControl1_KeyDown(object sender, KeyEventArgs e)
         {
             bool keyG = KeysDown[(int)Keys.G];
@@ -3499,39 +3512,9 @@ namespace SharpOcarina
                     truepos = (Vector3d)CurrentScene.Cameras[(int)CameraSelect.Value].Position;
 
                 if (truepos != new Vector3d(-99999, -99999, -99999))
-                {
-                    //TODO
-                    //doesnt quite work the way I want yet
-
-                    double RotYRad = (Camera.Rot.Y / 180.0f * Math.PI);
-                    double RotXRad = (Camera.Rot.X / 180.0f * Math.PI);
-
-                   // Vector3d truepos = new Vector3d(CurrentScene.Rooms[RoomList.SelectedIndex].ZActors[actorEditControl1.ActorNumber].XPos, CurrentScene.Rooms[RoomList.SelectedIndex].ZActors[actorEditControl1.ActorNumber].YPos, CurrentScene.Rooms[RoomList.SelectedIndex].ZActors[actorEditControl1.ActorNumber].ZPos);
-
-                    if (Camera.Rot.X >= 90.0f || Camera.Rot.X <= -90.0f)
-                    {
-                        truepos.Y += (float)Math.Sin(RotXRad) * 100;
-                    }
-                    else
-                    {
-                        truepos.X -= (float)(Math.Sin(RotYRad)* 100) * (1- Math.Abs(Camera.Rot.X)/90.0f);
-                        truepos.Z += (float)(Math.Cos(RotYRad)* 100) * (1 - Math.Abs(Camera.Rot.X) / 90.0f);
-                        truepos.Y += (float)(Math.Sin(RotXRad)* 100);
-                    }
-
-                    truepos.X = Clamp(truepos.X, -32767, 32767);
-                    truepos.Y = Clamp(truepos.Y, -32767, 32767);
-                    truepos.Z = Clamp(truepos.Z, -32767, 32767);
-
-
-                    Camera.Pos = ConvertToCameraPosition(truepos);
-                    //Camera.Rot.X = CurrentScene.Cameras[(int)CameraSelect.Value].XRot / 182.04444444444444444444444444444f;
-                    //Camera.Rot.Y = -CurrentScene.Cameras[(int)CameraSelect.Value].YRot / 182.04444444444444444444444444444f + 180;
-                    //Camera.Rot.Z = CurrentScene.Cameras[(int)CameraSelect.Value].ZRot / 182.04444444444444444444444444444f;
-                    
-                }
+                    FocusPosition(truepos);
             }
-           
+
             if (KeysDown[(int)ActorControlKeys[ZKey]] && Control.ModifierKeys == Keys.Control && CurrentScene != null && CurrentScene.Rooms.Count > 0 && !GrabDown())
             {
                 Undo();
@@ -16750,12 +16733,41 @@ namespace SharpOcarina
             if (CurrentScene != null && CurrentScene.Rooms.Count > 0 && !flaglog_visible)
             {
 
-                FlagLog flaglog = new FlagLog(GenerateFlagLog(), this);
+                FlagLog flaglog = new FlagLog(this);
                 flaglog.Show();
                 flaglog_visible = true;
 
 
             }
+        }
+
+        internal bool SelectAndFocusActor(ZScene.ZRoom room, ZActor actor)
+        {
+            if (CurrentScene == null)
+                return false;
+
+            int roomIndex = room == null ? -1 : CurrentScene.Rooms.IndexOf(room);
+            if (room != null && roomIndex < 0)
+                return false;
+
+            bool isTransition = room == null;
+            int actorIndex = isTransition ? CurrentScene.Transitions.IndexOf(actor) : room.ZActors.IndexOf(actor);
+            if (actorIndex < 0)
+                return false;
+
+            if (!isTransition)
+                RoomList.SelectedIndex = roomIndex;
+
+            ActorEditControl editor = isTransition ? transitionEditControl : actorEditControl;
+            editor.ActorComboBox.SelectedIndex = actorIndex;
+            editor.UpdateActorEdit();
+            actorpick = isTransition ? _Transition_ : _Actor_;
+            if (settings.ChangeTabOnSelect)
+                tabControl1.SelectedTab = tabControl1.TabPages[isTransition ? "tabTransitions" : "tabActors"];
+
+            FocusPosition(new Vector3d(actor.XPos, actor.YPos, actor.ZPos));
+            Activate();
+            return true;
         }
 
         public class FlagEntryInfo
@@ -16765,12 +16777,17 @@ namespace SharpOcarina
             public string name;
             public int entryNum;
 
-            public FlagEntryInfo(int _ID, string _room, string _name, int _entryNum)
+            public readonly int LinkIndex;
+            public readonly string Variable;
+
+            public FlagEntryInfo(int _ID, string _room, string _name, int _entryNum, int linkIndex = -1, string variable = null)
             {
                 ID = _ID;
                 room = _room;
                 name = _name;
                 entryNum = _entryNum;
+                LinkIndex = linkIndex;
+                Variable = variable;
             }
         }
 
@@ -16785,18 +16802,32 @@ namespace SharpOcarina
                 i = _i;
             }
 
-            public void processEntry(FlagEntryInfo match, bool actorcontrol = false, bool switchflagnames = false)
+            public void processEntry(FlagEntryInfo match, bool actorcontrol = false, Dictionary<int, string> names = null)
             {
                 if (!has_printed && !actorcontrol)
                 {
-                    message += @"\par \b" + " " + i.ToString("X2") + ((switchflagnames & CurrentScene.SwitchFlagNames.ContainsKey(i)) ? " - " + CurrentScene.SwitchFlagNames[i] : "") + ": " + @"\b0";
+                    string nameSuffix = "";
+                    if (names != null && names.TryGetValue(i, out string name) && !string.IsNullOrEmpty(name))
+                        nameSuffix = " - " + EscapeRtf(name);
+
+                    message += @"\par \b" + " " + i.ToString("X2") + nameSuffix + ": " + @"\b0";
                     has_printed = true;
                 }
 
-                if (match.room != "")
-                    message += @"\par " + (!actorcontrol ? "    " : "") + match.entryNum.ToString("d") + ". " + match.name + " (" + match.room + ")";
-                else
-                    message += @"\par " + (!actorcontrol ? "    " : "") + match.entryNum.ToString("d") + ". " + match.name + " (Transition)";
+                string actorName = EscapeRtf(match.name);
+                if (match.LinkIndex >= 0)
+                    actorName = @"{\ul\cf2 [[actor:" + match.LinkIndex + "]]" + actorName + "[[/actor]]}";
+
+                if (match.Variable != null)
+                    actorName += " " + match.Variable;
+
+                string location = match.room != "" ? EscapeRtf(match.room) : "Transition";
+                message += @"\par " + (!actorcontrol ? "    " : "") + match.entryNum.ToString("d") + ". " + actorName + " (" + location + ")";
+            }
+
+            private static string EscapeRtf(string text)
+            {
+                return text.Replace(@"\", @"\\").Replace("{", @"\{").Replace("}", @"\}");
             }
 
             public string getMsg()
@@ -16805,7 +16836,7 @@ namespace SharpOcarina
             }
         }
 
-        public string GenerateFlagLog()
+        public string GenerateFlagLog(List<Tuple<ZScene.ZRoom, ZActor>> links = null)
         {
             List<FlagEntryInfo> switchflags = new List<FlagEntryInfo>();
             List<FlagEntryInfo> chestflags = new List<FlagEntryInfo>();
@@ -16825,10 +16856,17 @@ namespace SharpOcarina
                 {
                     ushort ActorID = !MainForm.settings.MajorasMask ? actor.Number : (ushort)(actor.Number & 0x0FFF);
 
-                    if (!ActorCache.ContainsKey(ActorID)) continue;
+                    if (!ActorCache.ContainsKey(ActorID))
+                    {
+                        entryIndex++;
+                        continue;
+                    }
+                    int linkIndex = links == null ? -1 : links.Count;
+                    links?.Add(Tuple.Create(room, actor));
                     List<ActorProperty> properties = ActorCache[ActorID].actorproperties;
 
-                    string name = ActorCache[ActorID].name + " " + actor.Variable.ToString("X4");
+                    string name = ActorCache[ActorID].name;
+                    string variable = actor.Variable.ToString("X4");
                     string roomName = roomIndex.ToString("d") + ". " + room.ModelShortFilename;
 
                     foreach (ActorProperty property in properties)
@@ -16838,15 +16876,15 @@ namespace SharpOcarina
                             int flag = actor.GetPropertyValue(property);
 
                             if (property.Name.ToLower().Contains("switch flag"))
-                                switchflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex));
+                                switchflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex, linkIndex, variable));
                             else if (property.Name.ToLower().Contains("chest flag"))
-                                chestflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex));
+                                chestflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex, linkIndex, variable));
                             else if (property.Name.ToLower().Contains("collectible flag"))
-                                collectibleflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex));
+                                collectibleflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex, linkIndex, variable));
                             else if (property.Name.ToLower().Contains("skulltula flag"))
-                                skulltulaflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex));
+                                skulltulaflags.Add(new FlagEntryInfo(flag, roomName, name, entryIndex, linkIndex, variable));
                             else if (property.Name.ToLower().Contains("path id") || property.Name.ToLower().Contains("pathway id"))
-                                pathways.Add(new FlagEntryInfo(flag, roomName, name, entryIndex));
+                                pathways.Add(new FlagEntryInfo(flag, roomName, name, entryIndex, linkIndex, variable));
 
                         }
                     }
@@ -16858,9 +16896,16 @@ namespace SharpOcarina
             entryIndex = 0;
             foreach (ZActor actor in CurrentScene.Transitions)
             {
-                List<ActorProperty> properties = ActorCache[actor.Number].actorproperties;
                 ushort ActorID = !MainForm.settings.MajorasMask ? actor.Number : (ushort)(actor.Number & 0x0FFF);
+                if (!ActorCache.ContainsKey(ActorID))
+                {
+                    entryIndex++;
+                    continue;
+                }
 
+                int linkIndex = links == null ? -1 : links.Count;
+                links?.Add(Tuple.Create((ZScene.ZRoom)null, actor));
+                List<ActorProperty> properties = ActorCache[ActorID].actorproperties;
                 foreach (ActorProperty property in properties)
                 {
                     if (property.Name.ToLower().Contains("switch flag"))
@@ -16869,7 +16914,7 @@ namespace SharpOcarina
                         int flag = actor.GetPropertyValue(property);
 
                         string name = ActorCache[ActorID].name;
-                        switchflags.Add(new FlagEntryInfo(flag, "", name, entryIndex));
+                        switchflags.Add(new FlagEntryInfo(flag, "", name, entryIndex, linkIndex));
                     }
                 }
                 entryIndex++;
@@ -16888,7 +16933,7 @@ namespace SharpOcarina
                 FlagLogInfo flag = new FlagLogInfo(i);
 
                 foreach (FlagEntryInfo match in switchflags.FindAll(x => x.ID == i))
-                    flag.processEntry(match, false, true);
+                    flag.processEntry(match, names: CurrentScene.SwitchFlagNames);
 
                 message += flag.getMsg();
             }
@@ -16936,7 +16981,7 @@ namespace SharpOcarina
                 FlagLogInfo flag = new FlagLogInfo(i);
 
                 foreach (FlagEntryInfo match in pathways.FindAll(x => x.ID == i))
-                    flag.processEntry(match);
+                    flag.processEntry(match, names: CurrentScene.PathwayNames);
 
                 message += flag.getMsg();
             }
@@ -17985,9 +18030,12 @@ namespace SharpOcarina
                         prop = new List<ActorProperty>();
 
                     string rompath = str.Replace("\\src\\", "\\rom\\");
-                    uint objectid = rom64.getActorObjID(rompath);
+                    ushort[] tomlObjects = rom64.getActorTomlObjects(toml);
+                    string objects = tomlObjects == null
+                        ? rom64.getActorObjID(rompath).ToString("X4")
+                        : string.Join(",", tomlObjects.Select(id => id.ToString("X4")));
 
-                    ActorCache.Add(index, new ActorInfo(basename, prop, objectid.ToString("X4")));
+                    ActorCache.Add(index, new ActorInfo(basename, prop, objects));
                 }
 
                 if (warning.Count > 0)

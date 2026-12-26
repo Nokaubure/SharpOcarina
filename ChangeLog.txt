@@ -10,15 +10,27 @@ Auto-Update breaks if going from 1.66 and below! manual download: https://github
 
 - [TODO] Extra data stuff
 
-- [TODO] Exit list with z64rom
-
-- [TODO] Fix Invisible image in save editor
+- [TODO] File save Exit list with z64rom
 
 - [TODO] Prim color stuff
+
+- [TODO] Fix issue with scene ID and restriction flags when importing scenes
+
+- [TODO] Gizmo
+
+- The Flag Log now has clickable actor names. Clicking them switches room and focuses that actor.
+
+- Pathways can be given a name in actor properties just like switch flags
+
+- You can now define an "Objects" property below "Category" in the actor.toml, with an array that indicates which objects the auto-add object feature should add. This functionality only existed in ActorNames.xml before.
 
 - Loading a scene now sets "New Exit Format" on or off depending on the exits found on it.
 
 - Fixed an issue where actors with limbs were not drawn on the correct rotation when they had non-0 rotation Z/X
+
+- Fixed Focus key (F) so it correctly focuses on the actor, and camera is a bit further 
+
+- Fixed an issue where the image in the save editor was invisible at the beginning, and the item icons were too small
 
 - Fixed several import data from zscene/rom errors:
 	- Waterbox, transitions and spawn room IDs were wrong

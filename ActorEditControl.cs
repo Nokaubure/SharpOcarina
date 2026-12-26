@@ -26,9 +26,22 @@ namespace SharpOcarina
 
         public List<ZActor> Actors = new List<ZActor>();
 
+        private readonly ActorTextLinks actorTextLinks;
+        private readonly List<Tuple<ZScene.ZRoom, ZActor>> relatedActors = new List<Tuple<ZScene.ZRoom, ZActor>>();
+
         public ActorEditControl()
         {
             InitializeComponent();
+            actorTextLinks = new ActorTextLinks(ActorTextBox, FocusRelatedActor);
+        }
+
+        private void FocusRelatedActor(int index)
+        {
+            if (mainform == null || index >= relatedActors.Count)
+                return;
+
+            var target = relatedActors[index];
+            mainform.SelectAndFocusActor(target.Item1, target.Item2);
         }
 
         public bool IsTransitionActor = false;
@@ -221,6 +234,9 @@ namespace SharpOcarina
         public void UpdateActorEdit(bool add = false)
         {
             ShowHideControls();
+            actorTextLinks.Clear();
+            relatedActors.Clear();
+            ActorTextBox.Visible = false;
 
             ActorXRot.Hexadecimal = MainForm.settings.HexRotations;
             ActorYRot.Hexadecimal = MainForm.settings.HexRotations;
@@ -347,7 +363,6 @@ namespace SharpOcarina
                     cacheId = ActorID;
                 }
                 Actors[ActorComboBox.SelectedIndex].ResizeExtraData(ActorVariableListBox.Items.Cast<ActorProperty>());
-                ActorTextBox.Clear();
                 
                 if (ActorVariableListBox.Items.Count > 0)
                 {
@@ -380,13 +395,14 @@ namespace SharpOcarina
                     bool HasSwitchFlag = prop.Name.ToLower().Contains("switch flag");
                     bool HasChestFlag = prop.Name.ToLower().Contains("chest flag");
                     bool HasCollectibleFlag = prop.Name.ToLower().Contains("collectible flag");
-                    bool HasPathway = prop.Name.ToLower().Contains("path id") || prop.Name.ToLower().Contains("pathway id");
+                    bool HasPathway = IsPathwayProperty(prop);
 
-                    if (HasSwitchFlag)
+                    if (HasSwitchFlag || HasPathway)
                     {
                         ActorPropertyFlagName.Visible = true;
                         ActorPropertyRenameFlag.Visible = true;
-                        ActorPropertyFlagName.Text = MainForm.CurrentScene.SwitchFlagNames.ContainsKey(propvalue) ? MainForm.CurrentScene.SwitchFlagNames[propvalue] : "";
+                        var names = HasSwitchFlag ? MainForm.CurrentScene.SwitchFlagNames : MainForm.CurrentScene.PathwayNames;
+                        ActorPropertyFlagName.Text = names.TryGetValue(propvalue, out string name) ? name : "";
                     }
                     else
                     {
@@ -445,11 +461,11 @@ namespace SharpOcarina
                                 int flag = actor.GetPropertyValue(cacheprop);
                                 if (flag != ActorListBoxValue.Value) continue;
 
-                                string name = MainForm.ActorCache[actorid].name + " " + actor.Variable.ToString("X4");
+                                string name = MainForm.ActorCache[actorid].name;
                                 string roomName = roomIndex.ToString("d") + ". " + room.ModelShortFilename;
 
-                                switchflags.Add(new MainForm.FlagEntryInfo(flag, roomName, name, entryIndex));
-                                entryIndex++;
+                                switchflags.Add(new MainForm.FlagEntryInfo(flag, roomName, name, entryIndex, relatedActors.Count, actor.Variable.ToString("X4")));
+                                relatedActors.Add(Tuple.Create(room, actor));
                                 found = true;
                             }
                             roomIndex++;
@@ -464,7 +480,6 @@ namespace SharpOcarina
                             ushort actorid = !MainForm.settings.MajorasMask ? actor.Number : (ushort)(actor.Number & 0x0FFF);
 
                             if (!MainForm.ActorCache.ContainsKey(actorid)) continue;
-                            List<ActorProperty> properties = MainForm.ActorCache[actor.Number].actorproperties;
 
                             ActorProperty cacheprop = null;
                             if (cachepropid == 0) cacheprop = MainForm.ActorCache[actorid].switchFlag;
@@ -477,10 +492,11 @@ namespace SharpOcarina
                             int flag = actor.GetPropertyValue(cacheprop);
                             if (flag != ActorListBoxValue.Value) continue;
 
-                            string name = MainForm.ActorCache[actorid].name + " " + actor.Variable.ToString("X4");
+                            string name = MainForm.ActorCache[actorid].name;
 
 
-                            switchflags.Add(new MainForm.FlagEntryInfo(flag, "", name, entryIndex));
+                            switchflags.Add(new MainForm.FlagEntryInfo(flag, "", name, entryIndex, relatedActors.Count, actor.Variable.ToString("X4")));
+                            relatedActors.Add(Tuple.Create((ZScene.ZRoom)null, actor));
                             found = true;
                         }
 
@@ -498,7 +514,7 @@ namespace SharpOcarina
 
                             message += flag2.getMsg();
 
-                            ActorTextBox.SelectedRtf = message + "}";
+                            actorTextLinks.SetRtf(message + "}");
                         }
                     }
                 }
@@ -1049,19 +1065,27 @@ namespace SharpOcarina
             }
         }
 
+        private static bool IsPathwayProperty(ActorProperty prop)
+        {
+            string name = prop.Name.ToLower();
+            return name.Contains("path id") || name.Contains("pathway id");
+        }
+
         private void ActorPropertyRenameFlag_Click(object sender, EventArgs e)
         {
             ActorProperty prop = (ActorVariableListBox.Items[ActorVariableListBox.SelectedIndex] as ActorProperty);
             int propvalue = Actors[ActorComboBox.SelectedIndex].GetPropertyValue(prop);
 
-            if (!MainForm.CurrentScene.SwitchFlagNames.ContainsKey(propvalue))
-                MainForm.CurrentScene.SwitchFlagNames.Add(propvalue, "");
+            bool isPathway = !prop.Name.ToLower().Contains("switch flag") && IsPathwayProperty(prop);
+            var names = isPathway ? MainForm.CurrentScene.PathwayNames : MainForm.CurrentScene.SwitchFlagNames;
+            string propertyName = isPathway ? "pathway ID" : "switch flag";
+            names.TryGetValue(propvalue, out string name);
 
-            using (PickString pickstring = new PickString("Set name of switch flag " + propvalue, MainForm.CurrentScene.SwitchFlagNames[propvalue]))
+            using (PickString pickstring = new PickString("Set name of " + propertyName + " " + propvalue, name ?? ""))
             {
                 if (pickstring.ShowDialog() == DialogResult.OK)
                 {
-                    MainForm.CurrentScene.SwitchFlagNames[propvalue] = pickstring.result;
+                    names[propvalue] = pickstring.result;
                     ActorPropertyFlagName.Text = pickstring.result;
                 }
             }

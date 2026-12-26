@@ -551,7 +551,7 @@ namespace SharpOcarina
             this.ItemsImage.TabStop = false;
             this.toolTip1.SetToolTip(this.ItemsImage, "Left click - Add original item / Right click - Add custom item");
             this.ItemsImage.Click += new System.EventHandler(this.ItemsImage_Click);
-            this.ItemsImage.MouseEnter += new System.EventHandler(this.ItemsImage_MouseEnter);
+            this.ItemsImage.Paint += new System.Windows.Forms.PaintEventHandler(this.ItemsImage_Paint);
             // 
             // Equipment
             // 
@@ -1618,7 +1618,6 @@ namespace SharpOcarina
             this.Name = "FileCreationSaveEditor";
             this.Text = "File Creation Save Editor";
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.FileCreationSaveEditor_FormClosed);
-            this.MouseMove += new System.Windows.Forms.MouseEventHandler(this.FileCreationSaveEditor_MouseMove);
             this.menuStrip1.ResumeLayout(false);
             this.menuStrip1.PerformLayout();
             this.tabControl1.ResumeLayout(false);

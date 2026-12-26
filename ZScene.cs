@@ -291,6 +291,7 @@ namespace SharpOcarina
         public string MMTitleCard = "";
         public bool AutoCollision = false;
         public Dictionary<int, string> SwitchFlagNames = new Dictionary<int, string>();
+        public Dictionary<int, string> PathwayNames = new Dictionary<int, string>();
 
         [XmlIgnore]
         private uint cachecutsceneoffset = 0;
@@ -2059,12 +2060,15 @@ namespace SharpOcarina
                             continue;
                         
                         var rompath = str.Replace("\\src\\", "\\rom\\");
-                        uint objectid = rom64.getActorObjID(rompath);
 
                         if (File.Exists(str + "\\actor.toml")) {
                             TomlTable toml = rom64.parseToml(str + "\\actor.toml");
 
-                            if (toml.HasKey("Render")){
+                            if (toml != null && toml.HasKey("Render")){
+                                ushort[] tomlObjects = rom64.getActorTomlObjects(toml);
+                                uint objectid = tomlObjects == null
+                                    ? rom64.getActorObjID(rompath)
+                                    : tomlObjects.FirstOrDefault();
                                 TomlArray arr = toml["Render"].AsArray;
                                 foreach (TomlNode node in arr.RawArray) {
                                     UInt16 key = index;

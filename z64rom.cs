@@ -91,6 +91,14 @@ public class rom64 {
         return "";
     }
 
+    static public ushort[] getActorTomlObjects(TomlTable toml) {
+        if (toml == null || !toml.HasKey("Objects"))
+            return null;
+
+        return toml["Objects"].AsArray.RawArray
+            .Select(node => checked((ushort)node.AsInteger.Value)).ToArray();
+    }
+
     static public uint getActorObjID(string path) {
         if (File.Exists(path + "\\overlay.zovl")) {
             FileStream zovl = File.Open(path + "\\overlay.zovl", FileMode.Open, FileAccess.Read);

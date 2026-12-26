@@ -22,12 +22,12 @@ namespace SharpOcarina
         SaveFile save = new SaveFile();
         List<List<byte>> defaultitems = new List<List<byte>>();
         public string ROMpath = "";
-        public bool imageloaded = false;
         public bool updating = false;
 
         public FileCreationSaveEditor()
         {
             InitializeComponent();
+            ItemsImage.Image = Resources.UIitems;
             /*
             if (rom64.isSet())
             {
@@ -535,26 +535,26 @@ namespace SharpOcarina
 
         }
 
+        private void ItemsImage_Paint(object sender, PaintEventArgs e)
+        {
+            const int iconSize = 48;
+            Bitmap itemIcons = Resources.itemicons;
+            for (int i = 0; i < save.items.Length; i++)
+            {
+                byte item = save.items[i];
+                if (item > 0x59) continue;
+
+                Rectangle source = new Rectangle((item % 6) * 32, (item / 6) * 32, 32, 32);
+                int centerX = (i % 6) * 64 + 28;
+                int centerY = (i / 6) * 64 + 32;
+                Rectangle destination = new Rectangle(centerX - iconSize / 2, centerY - iconSize / 2, iconSize, iconSize);
+                e.Graphics.DrawImage(itemIcons, destination, source, GraphicsUnit.Pixel);
+            }
+        }
+
         private void DrawInventory()
         {
-            Graphics g = ItemsImage.CreateGraphics();
-         //   g.Clear(Color.Black);
-            g.DrawImage(new Bitmap(Resources.UIitems),0,0,ItemsImage.Width,ItemsImage.Height);
-
-
-            Bitmap itemicons = new Bitmap(Resources.itemicons);
-            for (int i= 0; i < save.items.Length; i++)
-            {
-                if (save.items[i] == 0xFF || save.items[i] > 0x59) continue;
-
-                Rectangle cloneRect = new Rectangle((save.items[i] % 6) * 32, (save.items[i]/6) * 32, 32, 32);
-                System.Drawing.Imaging.PixelFormat format = itemicons.PixelFormat;
-                Bitmap cloneBitmap = itemicons.Clone(cloneRect, format);
-                g.DrawImage(cloneBitmap, (i % 6) * 64 + 12, (i / 6) * 64 + 16);
-                g = ItemsImage.CreateGraphics();
-
-            }
-
+            ItemsImage.Invalidate();
             DekuSticksAmount.Value = save.quantity[0];
             DekuNutsAmount.Value = save.quantity[1];
             BombsAmount.Value = save.quantity[2];
@@ -804,7 +804,6 @@ namespace SharpOcarina
                 DrawQuest();
             else if (tabControl1.SelectedIndex == 3)
                 DrawOther();
-            imageloaded = false;
         }
 
 
@@ -845,19 +844,9 @@ namespace SharpOcarina
 
 
 
-        private void ItemsImage_MouseEnter(object sender, EventArgs e)
-        {
-            if (!imageloaded) { DrawInventory(); imageloaded = true; }
-        }
-
         private void Upgrade_SelectionChangeCommitted(object sender, EventArgs e)
         {
             UpdateEquipment();
-        }
-
-        private void FileCreationSaveEditor_MouseMove(object sender, MouseEventArgs e)
-        {
-            if (!imageloaded) { DrawInventory(); imageloaded = true; }
         }
 
         private void tabControl1_MouseMove(object sender, MouseEventArgs e)
