@@ -1001,9 +1001,9 @@ namespace SharpOcarina
 
             var xml = new XElement("SOdata",
                 new XElement("Position",
-                new XAttribute("X", actor.XPos),
-                new XAttribute("Y", actor.YPos),
-                new XAttribute("Z", actor.ZPos)
+                new XAttribute("X", (int)actor.XPos),
+                new XAttribute("Y", (int)actor.YPos),
+                new XAttribute("Z", (int)actor.ZPos)
             ),
                  new XElement("Rotation",
                 new XAttribute("X", actor.XRot),

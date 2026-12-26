@@ -1,4 +1,4 @@
-/*
+﻿/*
  * GUI code "disclaimer":
 Enjoy the mess!
  */
@@ -1044,6 +1044,71 @@ namespace SharpOcarina
                 !actor.IsTransition && !CurrentScene.SpawnPoints.Contains(actor);
         }
 
+        private static IEnumerable<KeyValuePair<string, int>> GetActorConnections(ZActor actor)
+        {
+            ushort actorID = settings.MajorasMask ? (ushort)(actor.Number & 0x0FFF) : actor.Number;
+            ActorInfo info;
+            if (!ActorCache.TryGetValue(actorID, out info))
+                yield break;
+
+            foreach (var connection in info.ConnectionProperties)
+                yield return new KeyValuePair<string, int>(connection.Key, actor.GetPropertyValue(connection.Value));
+        }
+
+        private ZActor GetActiveActor()
+        {
+            switch (actorpick)
+            {
+                case _Actor_:
+                    int roomIndex = RoomList.SelectedIndex;
+                    if (roomIndex >= 0 && roomIndex < CurrentScene.Rooms.Count)
+                        return CurrentScene.Rooms[roomIndex].ZActors.ElementAtOrDefault(actorEditControl.ActorNumber);
+                    break;
+                case _Transition_:
+                    return CurrentScene.Transitions.ElementAtOrDefault(transitionEditControl.ActorNumber);
+                case _Spawn_:
+                    return CurrentScene.SpawnPoints.ElementAtOrDefault(spawnerEditControl.ActorNumber);
+            }
+            return null;
+        }
+
+        private void DrawActorConnections(ZActor activeActor, HashSet<KeyValuePair<string, int>> connections)
+        {
+            if (activeActor == null || connections.Count == 0)
+                return;
+
+            var start = new Vector3(activeActor.XPos, activeActor.YPos, activeActor.ZPos);
+
+            var endpoints = new List<Vector3>();
+            var actors = CurrentScene.Rooms.SelectMany(room => room.ZActors)
+                .Concat(CurrentScene.Transitions).Concat(CurrentScene.SpawnPoints);
+            foreach (ZActor actor in actors)
+            {
+                if (actor != activeActor && GetActorConnections(actor).Any(connections.Contains))
+                    endpoints.Add(new Vector3(actor.XPos, actor.YPos, actor.ZPos));
+            }
+
+            if (endpoints.Count == 0)
+                return;
+
+            GL.PushAttrib(AttribMask.AllAttribBits);
+            GL.Disable(EnableCap.Texture2D);
+            GL.Disable((EnableCap)All.FragmentProgram);
+            GL.Disable(EnableCap.Lighting);
+            GL.Disable(EnableCap.Fog);
+            GL.Disable(EnableCap.DepthTest);
+            GL.LineWidth(1f);
+            GL.Color4(Color.Lime);
+            GL.Begin(PrimitiveType.Lines);
+            foreach (Vector3 endpoint in endpoints)
+            {
+                GL.Vertex3(start.X, start.Y, start.Z);
+                GL.Vertex3(endpoint.X, endpoint.Y, endpoint.Z);
+            }
+            GL.End();
+            GL.PopAttrib();
+        }
+
         private void DrawActorModel(ZActor Actor, Color FillColor, int DrawModelGLID, bool DrawAxis, bool DrawBorder, bool Actorpick = false)
         {
             if (settings.DynapolyCollisionSelection)
@@ -1666,7 +1731,7 @@ namespace SharpOcarina
                 DrawBone(Limbs, Limbs[CurrentBone].nextchild, Actor, render, scale, transparency);
         }
 
-        private void DrawPathway(Vector3 Pathway, Vector3 NextPathway, Color FillColor, int DrawModelGLID, bool DrawAxis, bool DrawBorder, bool SelectedPathway, bool Actorpick = false)
+        private void DrawPathway(Vector3 Pathway, Vector3 NextPathway, Color FillColor, int DrawModelGLID, bool DrawAxis, bool DrawBorder, bool SelectedPathway, bool Actorpick = false, bool ConnectedPathway = false)
         {
             GL.PushMatrix();
 
@@ -1677,7 +1742,9 @@ namespace SharpOcarina
 
                 //  GL.PolygonOffset(-1, -1);
                 GL.Begin(BeginMode.Lines);
-                if (SelectedPathway)
+                if (ConnectedPathway)
+                    GL.Color4(SelectedPathway ? Color.Lime : Color.FromArgb(170, 255, 170));
+                else if (SelectedPathway)
                     GL.Color4(Color.Magenta);
                 else
                     GL.Color4(Color.FromArgb(255, 170, 255));
@@ -2377,6 +2444,11 @@ namespace SharpOcarina
                 // Draw the background before scene geometry and editor helpers.
                 DrawSkyBackground();
 
+                ZActor activeActor = GetActiveActor();
+                var connections = activeActor == null
+                    ? new HashSet<KeyValuePair<string, int>>()
+                    : new HashSet<KeyValuePair<string, int>>(GetActorConnections(activeActor));
+
                 foreach (ZScene.ZRoom Room in CurrentScene.Rooms)
                 {
                     
@@ -2427,6 +2499,10 @@ namespace SharpOcarina
                         || !settings.OnlyRenderPathwaysInTab)
                 for (int i = 0; i < CurrentScene.Pathways.Count; i++)
                 {
+                    bool selectedPathway = i == PathwayNumber.Value;
+                    bool connectedPathway = connections.Contains(new KeyValuePair<string, int>("pathway", i))
+                        || (actorpick == _Pathway_ && selectedPathway && PathwayListBox.SelectedIndex >= 0
+                            && PathwayListBox.SelectedIndex < CurrentScene.Pathways[i].Points.Count);
                     for (int ii = 0; ii < CurrentScene.Pathways[i].Points.Count; ii++)
                     {
                         Vector3 NextVector;
@@ -2438,7 +2514,7 @@ namespace SharpOcarina
                             (ii == PathwayListBox.SelectedIndex && i == PathwayNumber.Value ? Color.FromArgb(255, 255, 0) : Color.FromArgb(255, 255, 192)),
                             ActorPyramidGLID,
                             Convert.ToBoolean(i == PathwayNumber.Value && ii == PathwayListBox.SelectedIndex), true,
-                            Convert.ToBoolean(i == PathwayNumber.Value), actorpick == _Pathway_);
+                            selectedPathway, actorpick == _Pathway_, connectedPathway);
                     }
                 }
 
@@ -2877,6 +2953,8 @@ namespace SharpOcarina
                     GL.PopMatrix();
                     GL.PopAttrib();
                 }
+                DrawActorConnections(activeActor, connections);
+
                 if (selectededgetimer > 0)
                 {
                     GL.Color4(0.0f, 1.0f, 1.0f, selectededgetimer > 60 ? 1.0f : (0.0083f * 2f * selectededgetimer));
@@ -3582,6 +3660,63 @@ namespace SharpOcarina
         }
 
 
+        private bool PickClosestActor(int mouseX, int mouseY)
+        {
+            List<ZActor>[] actors = { CurrentScene.Rooms[RoomList.SelectedIndex].ZActors, CurrentScene.Transitions, CurrentScene.SpawnPoints };
+            ActorEditControl[] editors = { actorEditControl, transitionEditControl, spawnerEditControl };
+            int[] types = { _Actor_, _Transition_, _Spawn_ };
+            List<int> hitGroups = new List<int>();
+            List<int> hitIndices = new List<int>();
+            byte[] pixel = new byte[4];
+            int[] viewport = new int[4];
+            GL.PushAttrib(AttribMask.AllAttribBits);
+            try
+            {
+                GL.Enable(EnableCap.DepthTest);
+                GL.DepthFunc(DepthFunction.Less);
+                GL.DepthMask(true);
+                GL.ColorMask(true, true, true, true);
+                GL.Disable(EnableCap.Blend);
+                GL.Disable(EnableCap.Dither);
+                GL.Disable(EnableCap.AlphaTest);
+                GL.Disable(EnableCap.Multisample);
+                GL.Disable(EnableCap.PolygonOffsetFill);
+                GL.Disable(EnableCap.ScissorTest);
+                GL.PolygonMode(MaterialFace.FrontAndBack, PolygonMode.Fill);
+                GL.ClearColor(Color.Black);
+                GL.ClearDepth(1.0);
+                GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+
+                for (int group = 0; group < actors.Length; group++)
+                    for (int i = 0; i < actors[group].Count; i++)
+                    {
+                        if (i == editors[group].ActorNumber && actorpick == types[group]) continue;
+                        hitGroups.Add(group);
+                        hitIndices.Add(i);
+                        int id = hitIndices.Count;
+                        Color color = Color.FromArgb(id & 0xFF, (id >> 8) & 0xFF, (id >> 16) & 0xFF);
+                        DrawActorModel(actors[group][i], color, group == 0 ? ActorCubeGLID : ActorPyramidGLID, false, false);
+                    }
+                GL.GetInteger(GetPName.Viewport, viewport);
+                GL.ReadPixels(mouseX, viewport[3] - mouseY - 6, 1, 1, PixelFormat.Rgba, PixelType.UnsignedByte, pixel);
+            }
+            finally
+            {
+                GL.PopAttrib();
+            }
+
+            int hit = (pixel[0] | (pixel[1] << 8) | (pixel[2] << 16)) - 1;
+            if (hit < 0 || hit >= hitIndices.Count) return false;
+            int selectedGroup = hitGroups[hit];
+            ActorEditControl editor = editors[selectedGroup];
+            editor.ActorComboBox.SelectedIndex = hitIndices[hit];
+            editor.UpdateActorEdit();
+            actorpick = types[selectedGroup];
+            if (settings.ChangeTabOnSelect)
+                tabControl1.SelectedTab = tabControl1.TabPages[selectedGroup == 0 ? "tabActors" : "tabTransitions"];
+            return true;
+        }
+
         void glControl1_MouseDown(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
@@ -3625,98 +3760,7 @@ namespace SharpOcarina
 
                 if (Control.ModifierKeys != Keys.Control)
                 {
-                    //Dictionary<int, float> objects = new Dictionary<int, float>;
-
-                    for (int i = 0; i < CurrentScene.Rooms[RoomList.SelectedIndex].ZActors.Count; i++)
-                    {
-                        if (i != actorEditControl.ActorNumber || actorpick != _Actor_)
-                        {
-                            DrawActorModel(CurrentScene.Rooms[RoomList.SelectedIndex].ZActors[i],
-                            Color.FromArgb(192, 255, 192),
-                            ActorCubeGLID,
-                            false, false);
-
-                            GL.GetInteger(GetPName.Viewport, viewport);
-                            GL.ReadPixels(e.X, viewport[3] - e.Y - 6, 1, 1, PixelFormat.Rgba, PixelType.UnsignedByte, pixel);
-
-                            //   DebugConsole.WriteLine(pixel[0] + " " + pixel[1] + " " + pixel[2] + " " + pixel[3]);
-
-                            if (pixel[0] == 192)
-                            {
-                                selected = true;
-                                actorEditControl.ActorComboBox.SelectedIndex = i;
-                                actorEditControl.UpdateActorEdit();
-                                actorpick = _Actor_;
-                                if (settings.ChangeTabOnSelect)
-                                    tabControl1.SelectedTab = tabControl1.TabPages["tabActors"];
-                                break;
-                            }
-                        }
-
-
-                    }
-
-                    if (!selected)
-                    {
-                        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
-                        /* Render transition actors... */
-                        for (int i = 0; i < CurrentScene.Transitions.Count; i++)
-                        {
-                            if (i != transitionEditControl.ActorNumber || actorpick != _Transition_)
-                            {
-                                DrawActorModel(CurrentScene.Transitions[i],
-                                Color.FromArgb(255, 192, 192),
-                                ActorPyramidGLID,
-                                false, false);
-
-                                GL.GetInteger(GetPName.Viewport, viewport);
-                                GL.ReadPixels(e.X, viewport[3] - e.Y - 6, 1, 1, PixelFormat.Rgba, PixelType.UnsignedByte, pixel);
-
-                                if (pixel[0] == 255)
-                                {
-                                    selected = true;
-                                    transitionEditControl.ActorComboBox.SelectedIndex = i;
-                                    transitionEditControl.UpdateActorEdit();
-                                    actorpick = _Transition_;
-                                    if (settings.ChangeTabOnSelect)
-                                        tabControl1.SelectedTab = tabControl1.TabPages["tabTransitions"];
-                                    break;
-                                }
-                            }
-
-                        }
-                    }
-
-                    if (!selected)
-                    {
-                        GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
-                        /* Render spawn points... */
-                        for (int i = 0; i < CurrentScene.SpawnPoints.Count; i++)
-                        {
-                            if (i != spawnerEditControl.ActorNumber || actorpick != _Spawn_)
-                            {
-                                DrawActorModel(CurrentScene.SpawnPoints[i],
-                                Color.FromArgb(192, 192, 255),
-                                ActorPyramidGLID,
-                                false, false);
-
-                                GL.GetInteger(GetPName.Viewport, viewport);
-                                GL.ReadPixels(e.X, viewport[3] - e.Y - 6, 1, 1, PixelFormat.Rgba, PixelType.UnsignedByte, pixel);
-
-                                if (pixel[0] == 192)
-                                {
-                                    selected = true;
-                                    spawnerEditControl.ActorComboBox.SelectedIndex = i;
-                                    spawnerEditControl.UpdateActorEdit();
-                                    actorpick = _Spawn_;
-                                    if (settings.ChangeTabOnSelect)
-                                        tabControl1.SelectedTab = tabControl1.TabPages["tabTransitions"];
-                                    break;
-                                }
-                            }
-
-                        }
-                    }
+                    selected = PickClosestActor(e.X, e.Y);
 
                     if (!selected)
                     {
@@ -22581,9 +22625,9 @@ namespace SharpOcarina
             Vector3 data = CurrentScene.Pathways[(int)PathwayNumber.Value].Points[PathwayListBox.SelectedIndex];
             var xml = new XElement("SOdata",
                 new XElement("Position",
-                new XAttribute("X",data.X),
-                new XAttribute("Y", data.Y),
-                new XAttribute("Z", data.Z)
+                new XAttribute("X", (int)data.X),
+                new XAttribute("Y", (int)data.Y),
+                new XAttribute("Z", (int)data.Z)
             ));
 
             string xmlString = xml.ToString();
@@ -24565,6 +24609,8 @@ namespace SharpOcarina
         public ActorProperty collectibleFlag = null;
         public ActorProperty chestFlag = null;
         public ActorProperty pathwayID = null;
+        internal readonly List<KeyValuePair<string, ActorProperty>> ConnectionProperties =
+            new List<KeyValuePair<string, ActorProperty>>();
         public ActorInfo(string _name, List<ActorProperty> _actorproperties, string _objects)
         {
             name = _name;
@@ -24573,6 +24619,20 @@ namespace SharpOcarina
 
             foreach (ActorProperty property in _actorproperties)
             {
+                string propertyName = property.Name.ToLowerInvariant();
+                string ConnectionType = null;
+                if (propertyName.Contains("switch flag"))
+                    ConnectionType = "switch";
+                else if (propertyName.Contains("collectible flag"))
+                    ConnectionType = "collectible";
+                else if (propertyName.Contains("chest flag"))
+                    ConnectionType = "chest";
+                else if (propertyName.Contains("path id") || propertyName.Contains("pathway id"))
+                    ConnectionType = "pathway";
+
+                if (ConnectionType != null)
+                    ConnectionProperties.Add(new KeyValuePair<string, ActorProperty>(ConnectionType, property));
+
                 if (property.DropdItems.Count != 0) continue;
                 if (property.Name.ToLower().Contains("switch flag"))
                     switchFlag = property;

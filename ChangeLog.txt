@@ -18,7 +18,9 @@ Auto-Update breaks if going from 1.66 and below! manual download: https://github
 
 - [TODO] Gizmo
 
-- The Flag Log now has clickable actor names. Clicking them switches room and focuses that actor.
+- The Flag Log now has clickable actor names. Clicking them switches room and focuses that actor
+
+- Green lines are now drawn between actors with matching flags, and the matching pathway becomes green
 
 - Pathways can be given a name in actor properties just like switch flags
 
@@ -31,6 +33,8 @@ Auto-Update breaks if going from 1.66 and below! manual download: https://github
 - Fixed Focus key (F) so it correctly focuses on the actor, and camera is a bit further 
 
 - Fixed an issue where the image in the save editor was invisible at the beginning, and the item icons were too small
+
+- Fixed an issue where it wasn't possible to copy paste positions between pathway points and actors
 
 - Fixed several import data from zscene/rom errors:
 	- Waterbox, transitions and spawn room IDs were wrong
